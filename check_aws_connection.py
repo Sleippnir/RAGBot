@@ -1,20 +1,33 @@
 import boto3
 
-try:
-    # Crea un cliente de S3
-    s3_client = boto3.client('s3')
+def check_bucket_access(bucket_name, folder_prefix):
+    """
+    Verifica si las credenciales tienen acceso al bucket y a la carpeta especificados.
+    
+    Args:
+        bucket_name (str): El nombre del bucket de S3.
+        folder_prefix (str): El prefijo de la carpeta a verificar.
+    """
+    try:
+        s3_client = boto3.client('s3')
+        
+        # Intenta listar los contenidos de la "carpeta"
+        response = s3_client.list_objects_v2(Bucket=bucket_name, Prefix=folder_prefix, MaxKeys=5)
+        
+        if "Contents" in response:
+            print(f"¡Conexión exitosa al bucket '{bucket_name}'!")
+            print(f"Archivos encontrados en la carpeta '{folder_prefix}':")
+            for obj in response['Contents']:
+                print(f"  - {obj['Key']}")
+        else:
+            print(f"Conexión exitosa, pero no se encontraron archivos en la carpeta '{folder_prefix}'.")
+            
+    except Exception as e:
+        print(f"Error al intentar acceder al bucket '{bucket_name}':")
+        print(e)
+        
+# --- Ejemplo de uso ---
+nombre_del_bucket = 'anyoneai-datasets'
+ruta_de_carpeta_s3 = 's3://anyoneai-datasets/queplan_insurance/'
 
-    # Intenta listar los buckets
-    response = s3_client.list_buckets()
-
-    print("¡Conexión exitosa a AWS! Tus credenciales están funcionando.")
-    print("Buckets existentes:")
-    for bucket in response['Buckets']:
-        print(f"  - {bucket['Name']}")
-
-except Exception as e:
-    print("Error: No se pudo conectar a AWS. Posibles causas:")
-    print("1. Tus credenciales no están configuradas correctamente.")
-    print("2. Las credenciales no tienen permisos para listar buckets.")
-    print("\nDetalles del error:")
-    print(e)
+check_bucket_access(nombre_del_bucket, ruta_de_carpeta_s3)

@@ -2,3 +2,4 @@
 data/
 # Ignore environment variables
 .env
+*.pdf

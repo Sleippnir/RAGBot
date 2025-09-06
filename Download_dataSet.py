@@ -1,6 +1,28 @@
 import boto3
 import os
 
+def parse_s3_uri(s3_uri: str):
+    """
+    Parsea una URI de S3 para obtener el nombre del bucket y el prefijo de la carpeta.
+    
+    Args:
+        s3_uri (str): La URI de S3 en formato 's3://nombre-del-bucket/prefijo/de/carpeta/'.
+        
+    Returns:
+        tuple: Una tupla con (nombre_del_bucket, prefijo_de_la_carpeta).
+    """
+    if not s3_uri.startswith("s3://"):
+        raise ValueError("La URI de S3 debe comenzar con 's3://'")
+    
+    # Elimina el prefijo 's3://'
+    path = s3_uri[5:]
+    
+    # Separa el nombre del bucket del resto del camino
+    bucket_name, *rest = path.split('/', 1)
+    folder_prefix = rest[0] if rest else ''
+    
+    return bucket_name, folder_prefix
+
 def download_file_from_s3(bucket_name, s3_file_path, local_destination):
     """
     Descarga un archivo individual desde un bucket de AWS S3 a una ruta local.
@@ -48,6 +70,10 @@ def download_folder_from_s3(bucket_name, s3_folder_prefix, local_destination_bas
             for obj in page["Contents"]:
                 s3_file_path = obj["Key"]
                 
+                # Omite la "carpeta" del bucket, que es un objeto que termina en /
+                if s3_file_path.endswith('/'):
+                    continue
+                
                 # Construye la ruta de destino local, manteniendo la estructura de la carpeta
                 local_file_path = os.path.join(local_destination_base, s3_file_path)
                 
@@ -70,22 +96,14 @@ def download_folder_from_s3(bucket_name, s3_folder_prefix, local_destination_bas
 
 
 # --- Ejemplo de uso ---
-# Reemplaza estos valores con los detalles de tu bucket
-nombre_del_bucket = 'subset_of_QuePlan_cl_policies'
+# Asegúrate de que tus credenciales estén configuradas correctamente en ~/.aws/credentials
+# o con variables de entorno AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY.
+s3_uri_dataset = 's3://anyoneai-datasets/queplan_insurance/'
 
-'''
+# Analiza la URI para obtener el bucket y el prefijo de la carpeta
+nombre_del_bucket, ruta_de_carpeta_s3 = parse_s3_uri(s3_uri_dataset)
+ruta_local_de_destino_carpeta = 'local_data/queplan_insurance'
 
-# Ejemplo de descarga de un solo archivo
-print("--- Descargando un solo archivo ---")
-ruta_del_archivo_s3 = 'datasets/datos_ejemplo.csv'
-ruta_local_de_destino = 'local_data/datos_ejemplo.csv'
-download_file_from_s3(nombre_del_bucket, ruta_del_archivo_s3, ruta_local_de_destino)
-
-'''
-
-# Ejemplo de descarga de una carpeta completa
-print("\n--- Descargando una carpeta completa ---")
-# Asegúrate de que el prefijo termine con '/' para indicar una "carpeta"
-ruta_de_carpeta_s3 = 's3://anyoneai-datasets/queplan_insurance/'
-ruta_local_de_destino_carpeta = '/Users/michaelaraujo/repos/anyone_AI/proyectoFinal/data'
+# Llama a la función para descargar la carpeta
+print("\n--- Descargando la carpeta completa del dataset ---")
 download_folder_from_s3(nombre_del_bucket, ruta_de_carpeta_s3, ruta_local_de_destino_carpeta)
