@@ -8,12 +8,12 @@ from datetime import datetime
 # Asume que los archivos PDF están en esta carpeta
 PDF_FOLDER = 'data/queplan_insurance/'
 # El archivo CSV de salida donde se guardarán los resultados
-OUTPUT_CSV = 'polizas_estructuradas.csv'
+OUTPUT_CSV = 'data/structure_data/polizas_estructuradas.csv'
 
 def extract_text_from_pdf(pdf_path: str) -> str:
     """
     Extrae todo el texto de un archivo PDF usando PyMuPDF.
-    
+
     Args:
         pdf_path: Ruta al archivo PDF.
 
@@ -34,8 +34,7 @@ def structure_policy_data(text: str, filename: str) -> dict:
     """
     Estructura la información de una póliza de seguros a partir de texto plano.
     
-    Esta es una implementación simple con Regex. En una aplicación real,
-    se podría usar un LLM o un modelo de PNL más sofisticado.
+    Esta versión está ajustada para los PDFs de ejemplo proporcionados.
 
     Args:
         text: El texto extraído de una póliza de seguros.
@@ -44,27 +43,27 @@ def structure_policy_data(text: str, filename: str) -> dict:
     Returns:
         Un diccionario con los datos estructurados.
     """
-    # Regex para buscar el número de póliza, asumiendo un formato conocido.
-    # Por ejemplo, 'POL' seguido de 12 dígitos.
+    # Expresión regular para el número de póliza.
+    # El patrón 'POL' seguido de 12 dígitos funciona en los dos ejemplos.
     policy_number_match = re.search(r'POL(\d{12})', text)
     policy_number = policy_number_match.group(0) if policy_number_match else 'Desconocido'
 
-    # Puedes agregar más patrones de Regex aquí
-    # premium_match = re.search(r'Prima anual: \$(\d+)', text)
-    # premium = premium_match.group(1) if premium_match else None
-    
-    # Aquí es donde podrías usar un LLM para extraer información de forma más flexible.
-    # Ejemplo de cómo se vería la lógica (sin la llamada real a la API):
-    # try:
-    #     response = llm_api_call(f"Extrae los campos de esta póliza en JSON: {text}")
-    #     structured_data = json.loads(response)
-    # except Exception as e:
-    #     structured_data = {}
+    # Expresión regular para el tipo de póliza, que suele estar en la primera línea.
+    # El patrón busca cualquier texto al inicio de la primera línea que no sea un salto de línea.
+    policy_type_match = re.search(r'^(.*?)\n', text)
+    policy_type = policy_type_match.group(1).strip() if policy_type_match else 'Desconocido'
 
-    # Por ahora, devolvemos un diccionario simple con la información que encontramos.
+    # Expresión regular para el texto de cobertura.
+    # Busca la sección que comienza con "ARTÍCULO 2" y termina antes del siguiente artículo.
+    # Se usa 're.IGNORECASE' para ser robusto ante mayúsculas/minúsculas.
+    coverage_text_match = re.search(r'ARTÍ?CULO 2[º°].*?(?=ARTÍ?CULO 3)', text, re.IGNORECASE | re.DOTALL)
+    coverage_text = coverage_text_match.group(0).replace('\n', ' ') if coverage_text_match else 'No encontrado'
+
     return {
         'nombre_archivo': filename,
         'numero_poliza': policy_number,
+        'tipo_poliza': policy_type,
+        'texto_cobertura': coverage_text,
         'longitud_texto': len(text),
         'fecha_procesamiento': datetime.now().isoformat()
     }
