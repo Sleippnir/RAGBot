@@ -4,3 +4,4 @@
 .env
 *.pdf
 *.csv
+.DS_Store
