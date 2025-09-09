@@ -3,3 +3,4 @@
 # Ignore environment variables
 .env
 *.pdf
+*.csv
