@@ -83,13 +83,3 @@ This document provides a hierarchical decomposition of the total scope of work t
     *   7.3.1 Prepare a final presentation summarizing the project.
     *   7.3.2 Record a live demo of the fully functional, containerized system.
     *   7.3.3 Package and submit all required scripts, code, and documentation.
-
-**8.0 Optional Deliverable: New Policy Generation**
-*   **8.1 Research and Design**
-    *   8.1.1 Analyze methods for document synthesis, such as LangChain's `RefineDocumentsChain` or `MapReduceDocumentsChain`.
-*   **8.2 Implementation**
-    *   8.2.1 Develop a specialized pipeline to retrieve relevant sections from multiple policies.
-    *   8.2.2 Engineer prompts that instruct the LLM to combine and rewrite the retrieved sections into a new, coherent policy document.
-*   **8.3 Integration**
-    *   8.3.1 Add a new API endpoint (e.g., `/generate_policy`) to the backend.
-    *   8.3.2 Extend the UI with functionality to trigger and display the newly generated policy.****
