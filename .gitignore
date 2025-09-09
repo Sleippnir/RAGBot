@@ -1,5 +1,5 @@
 # ignore data files
-data/
+
 # Ignore environment variables
 .env
 *.pdf
