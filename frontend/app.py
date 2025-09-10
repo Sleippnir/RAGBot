@@ -110,7 +110,7 @@ if prompt := st.chat_input("How can I help you today?"):
         message_placeholder = st.empty()
         full_response = ""
 
-        chatbot_response = get_chatbot_response(prompt, model_name, temperature)
+        chatbot_response = get_chatbot_response(prompt, model_name)
 
         for chunk in chatbot_response.split():
             full_response += chunk + " "
