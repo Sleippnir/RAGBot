@@ -1,21 +1,38 @@
-# backend/chatbot_logic.py
+import openai
+import streamlit as st
+import time
+import os
 
 def get_chatbot_response(user_prompt, model_name):
     """
-    Function that simulates the chatbot's logic.
-    This function will process the user's question
-    and generate a response.
+    Function that uses the OpenRouter API to generate a chatbot response.
     """
-    # Here would go your real business logic:
-    # 1. Process the question (e.g., text cleaning)
-    # 2. Consult your language model (OpenAI, Llama, etc.)
-    # 3. Integrate with your insurance data (from the 'data' folder)
-    # 4. Generate the final response
+    try:
+        # Load API key and set the API base URL for OpenRouter
+        # Use `st.secrets` to securely access the API key
+        client = openai.OpenAI(
+            api_key = st.secrets["OPENROUTER_API_KEY"],
+            base_url = "https://openrouter.ai/api/v1"
+        )
 
-    # For now, we return a simulated response
-    if "policy" in user_prompt.lower():
-        return "To get information about your policy, please enter your customer number."
-    elif "claim" in user_prompt.lower():
-        return "You can start a claim online through our homepage."
-    else:
-        return "I'm sorry, I couldn't find information about that. Please try asking in a different way."
+        # Configure the generative model based on the selected model name
+        if model_name == "Llama 3":
+            # OpenRouter's Llama model
+            model = "meta-llama/llama-3-8b-instruct"
+        elif model_name == "Gemini Pro":
+            # OpenRouter's Gemini Pro model
+            model = "google/gemini-pro"
+        else:
+            return "Lo siento, ese modelo aún no está implementado. Por favor, selecciona un modelo disponible."
+
+        # Generate content using the ChatCompletion endpoint
+        # Send the prompt and generate a response
+        response = client.chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": user_prompt}]
+        )
+
+        return response.choices[0].message.content
+
+    except Exception as e:
+        return f"Lo siento, ocurrió un error al conectar con el modelo de IA: {e}"

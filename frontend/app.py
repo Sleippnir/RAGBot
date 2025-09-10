@@ -84,7 +84,7 @@ with st.sidebar:
     # Dropdown for model selection
     model_name = st.selectbox(
         "💻 **Choose your model:**",
-        ("GPT-4", "Llama 3", "Gemini Pro"),
+        ("Llama 3","Gemini Pro","GPT-4"),
         help="Select the AI model for the chatbot."
     )
 
