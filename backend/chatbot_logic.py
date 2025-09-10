@@ -1,6 +1,6 @@
 # backend/chatbot_logic.py
 
-def get_chatbot_response(user_prompt):
+def get_chatbot_response(user_prompt, model_name):
     """
     Function that simulates the chatbot's logic.
     This function will process the user's question
