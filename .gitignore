@@ -1,7 +1,17 @@
 # ignore data files
-
-# Ignore environment variables
 .env
 *.pdf
 *.csv
 .DS_Store
+
+# Virtual environment files
+.venv/
+env/
+venv/
+
+# Python cache and temporary files
+__pycache__/
+*.pyc
+
+# Streamlit-specific files
+.streamlit/
