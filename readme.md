@@ -26,13 +26,17 @@ This is a full-stack application that uses a Retrieval-Augmented Generation (RAG
 ```
 .
 ├── backend
+│   ├── chatbot_logic.py
 │   ├── data_ingestion
 │   │   ├── all_articles_extraction.py
-│   │   └── articles_extration.py
+│   │   ├── articles_extration.py
+│   │   └── instructions.md
+│   ├── requirements.txt
 │   └── S3_connection
 │       ├── check_aws_connection.py
 │       ├── credentials_&_S3PathVerification.py
-│       └── Download_dataSet.py
+│       ├── Download_dataSet.py
+│       └── instructions.md
 ├── data
 │   ├── queplan_insurance
 │   │   ├── POL120190177.pdf
@@ -48,7 +52,10 @@ This is a full-stack application that uses a Retrieval-Augmented Generation (RAG
 │       ├── articulos_extraidos.csv
 │       └── polizas_estructuradas.csv
 ├── frontend
+│   ├── app.py
+│   ├── assets
+│   │   └── anioneai.png
+│   └── requirements.txt
 ├── readme.md
-├── requirements.txt
 └── WBS.md
 ```

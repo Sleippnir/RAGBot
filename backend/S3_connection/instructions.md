@@ -1,91 +1,91 @@
-## Guía de Configuración de Credenciales de AWS para Boto3
+## AWS Credentials Setup Guide for Boto3
 
-Esta guía te ayudará a configurar tus credenciales de AWS en tu máquina local para que las herramientas de Python, como boto3, puedan acceder a los recursos de AWS de forma segura. El método recomendado es usar el archivo de credenciales.
+This guide will help you configure your AWS credentials on your local machine so that Python tools like boto3 can securely access AWS resources. The recommended method is to use the credentials file.
 
 ---
 
-### **Método 1: Archivo de Credenciales AWS (Recomendado)**
+### **Method 1: AWS Credentials File (Recommended)**
 
-Este es el método más seguro y estandarizado para gestionar las credenciales, ya que almacena las claves en un archivo de configuración separado de tu código.
+This is the safest and most standardized way to manage your credentials, as it stores your keys in a configuration file separate from your code.
 
-#### **Paso 1: Localiza o crea el directorio `.aws`**
+#### **Step 1: Locate or Create the `.aws` Directory**
 
-**En Windows:**
-- Abre el Explorador de Archivos y navega a tu directorio de usuario (por lo general, `C:\Users\tu-usuario`).
-- Crea una nueva carpeta llamada `.aws`.
+**On Windows:**
+- Open File Explorer and go to your user directory (usually `C:\Users\your-username`).
+- Create a new folder named `.aws`.
 
-**En macOS / Linux:**
-- Abre la Terminal y ejecuta:
+**On macOS / Linux:**
+- Open the Terminal and run:
   ```bash
   mkdir ~/.aws
   ```
 
 ---
 
-#### **Paso 2: Crea el archivo `credentials`**
+#### **Step 2: Create the `credentials` File**
 
-Dentro del directorio `.aws`, necesitas un archivo llamado `credentials` (sin extensión).
+Inside the `.aws` directory, you need a file named `credentials` (without any extension).
 
-**En Windows:**
-- Abre el Bloc de Notas.
-- Copia y pega el siguiente contenido, reemplazando los valores de `[tu_id_clave]` y `[tu_clave_secreta]` con tus credenciales reales.
-- Guarda el archivo en `C:\Users\tu-usuario\.aws\credentials` (asegúrate que el nombre sea solo `credentials`, sin `.txt`).
+**On Windows:**
+- Open Notepad.
+- Copy and paste the following content, replacing `[your_access_key_id]` and `[your_secret_access_key]` with your actual credentials.
+- Save the file as `C:\Users\your-username\.aws\credentials` (make sure the name is just `credentials`, not `credentials.txt`).
 
-**En macOS / Linux:**
-- Abre la Terminal y ejecuta:
+**On macOS / Linux:**
+- Open the Terminal and run:
   ```bash
   nano ~/.aws/credentials
   ```
-- Copia y pega el siguiente contenido, reemplazando los valores:
+- Copy and paste the following content, replacing the placeholders:
 
   ```
   [default]
-  aws_access_key_id = [tu_id_clave]
-  aws_secret_access_key = [tu_clave_secreta]
+  aws_access_key_id = [your_access_key_id]
+  aws_secret_access_key = [your_secret_access_key]
   ```
 
 ---
 
-#### **Paso 3 (Opcional): Configura tu región por defecto**
+#### **Step 3 (Optional): Set Your Default Region**
 
-Puedes crear también un archivo llamado `config` en el mismo directorio `.aws` para especificar la región por defecto:
+You can also create a file named `config` in the same `.aws` directory to specify your default region:
 
 ```
 [default]
 region = us-east-1
 ```
-> **Nota:** Cambia `us-east-1` por la región que corresponda a tus recursos.
+> **Note:** Replace `us-east-1` with the region appropriate for your resources.
 
 ---
 
-### **Método 2: Variables de Entorno (Alternativa Rápida)**
+### **Method 2: Environment Variables (Quick Alternative)**
 
-Este método es útil para pruebas rápidas o para un uso temporal, pero **no se recomienda** para entornos de producción.
+This method is useful for quick tests or temporary use, but **is not recommended** for production environments.
 
-**En Windows (Command Prompt):**
+**On Windows (Command Prompt):**
 ```cmd
-set AWS_ACCESS_KEY_ID=[tu_id_clave]
-set AWS_SECRET_ACCESS_KEY=[tu_clave_secreta]
+set AWS_ACCESS_KEY_ID=[your_access_key_id]
+set AWS_SECRET_ACCESS_KEY=[your_secret_access_key]
 ```
 
-**En Windows (PowerShell):**
+**On Windows (PowerShell):**
 ```powershell
-$env:AWS_ACCESS_KEY_ID="[tu_id_clave]"
-$env:AWS_SECRET_ACCESS_KEY="[tu_clave_secreta]"
+$env:AWS_ACCESS_KEY_ID="[your_access_key_id]"
+$env:AWS_SECRET_ACCESS_KEY="[your_secret_access_key]"
 ```
 
-**En macOS / Linux (Terminal):**
+**On macOS / Linux (Terminal):**
 ```bash
-export AWS_ACCESS_KEY_ID=[tu_id_clave]
-export AWS_SECRET_ACCESS_KEY=[tu_clave_secreta]
+export AWS_ACCESS_KEY_ID=[your_access_key_id]
+export AWS_SECRET_ACCESS_KEY=[your_secret_access_key]
 ```
-> Las variables de entorno solo persisten en la sesión de terminal actual. Si cierras la ventana, tendrás que volver a ejecutarlas.
+> Environment variables only persist for the current terminal session. If you close the window, you will need to set them again.
 
 ---
 
-### **Verificación**
+### **Verification**
 
-Para verificar que tus credenciales están configuradas correctamente, puedes usar un script de Python simple con boto3. Si el script se ejecuta sin errores de autenticación, ¡estás listo para empezar!
+To check that your credentials are configured correctly, you can use a simple Python script with boto3. If the script runs without authentication errors, you are ready to go!
 
 ```
 import boto3
@@ -96,4 +96,4 @@ print(sts.get_caller_identity())
 
 ---
 
-**¡Listo! Con estos pasos, tu entorno estará preparado para acceder a los servicios de AWS usando boto3.**
+**Done! With these steps, your environment will be ready to access AWS services using boto3.**
