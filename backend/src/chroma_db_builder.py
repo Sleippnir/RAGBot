@@ -178,10 +178,10 @@ class ChromaDBBuilder:
         if os.path.exists(pdf_directory):
             self.process_and_store_pdfs(pdf_directory)
         
-        # Process structured data
-        structured_data_path = os.path.join(data_directory, "structure_data", "polizas_estructuradas.csv")
-        if os.path.exists(structured_data_path):
-            self.store_structured_data(structured_data_path)
+        # Skip structured data to avoid duplication (commenting out)
+        # structured_data_path = os.path.join(data_directory, "structure_data", "polizas_estructuradas.csv")
+        # if os.path.exists(structured_data_path):
+        #     self.store_structured_data(structured_data_path)
             
         # Print collection stats
         self.print_collection_stats()

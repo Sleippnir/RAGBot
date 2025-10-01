@@ -17,8 +17,8 @@ class HybridInsuranceChatbot:
                  google_api_key: str = None,
                  brave_api_key: str = None,
                  model: str = "gemini-2.0-flash-exp",
-                 max_local_docs: int = 3,
-                 max_web_docs: int = 2):
+                 max_local_docs: int = 10,
+                 max_web_docs: int = 3):
         """
         Initialize the hybrid insurance chatbot.
         

@@ -16,7 +16,7 @@ class InsuranceChatbot:
                  chroma_db_path: str = "../chroma_db",
                  google_api_key: str = None,
                  model: str = "gemini-2.5-flash",
-                 max_context_docs: int = 10):
+                 max_context_docs: int = 15):
         """
         Initialize the insurance chatbot.
         

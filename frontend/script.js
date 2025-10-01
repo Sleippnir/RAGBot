@@ -120,28 +120,45 @@ class InsuranceChatbot {
             
         } catch (error) {
             this.hideChatLoading(loadingMessageId);
-            this.showError('Error al comunicarse con el servidor. Por favor, inténtalo de nuevo.');
-            console.error('Chat error:', error);
+            console.error('Chat error details:', error);
+            console.error('Error message:', error.message);
+            console.error('Error stack:', error.stack);
+            this.showError(`Error al comunicarse con el servidor: ${error.message}`);
         }
     }
     
     async sendToBackend(message, forceWebSearch = false) {
-        const response = await fetch(`${this.apiBaseUrl}/chat`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                message: message,
-                force_web_search: forceWebSearch
-            })
-        });
-        
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+        try {
+            console.log('Sending request to:', `${this.apiBaseUrl}/api/v1/chat`);
+            console.log('Request payload:', { message, force_web_search: forceWebSearch });
+            
+            const response = await fetch(`${this.apiBaseUrl}/api/v1/chat`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json; charset=utf-8',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    force_web_search: forceWebSearch
+                })
+            });
+            
+            console.log('Response status:', response.status);
+            console.log('Response headers:', response.headers);
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Error response text:', errorText);
+                throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+            }
+            
+            const responseData = await response.json();
+            console.log('Response data:', responseData);
+            return responseData;
+        } catch (error) {
+            console.error('sendToBackend error:', error);
+            throw error;
         }
-        
-        return await response.json();
     }
     
     addMessage(content, type, metadata = {}) {
@@ -329,11 +346,11 @@ class InsuranceChatbot {
     
     async loadBackendStats() {
         try {
-            const response = await fetch(`${this.apiBaseUrl}/stats`);
+            const response = await fetch(`${this.apiBaseUrl}/api/v1/stats`);
             if (response.ok) {
                 const stats = await response.json();
                 if (this.docCountElement && stats.stats) {
-                    this.docCountElement.textContent = `${stats.stats.total_documents || 386} Documentos`;
+                    this.docCountElement.textContent = `${stats.stats.total_documents || 692} Documentos`;
                 }
             }
         } catch (error) {
@@ -343,7 +360,7 @@ class InsuranceChatbot {
     
     async checkServerCapabilities() {
         try {
-            const response = await fetch(`${this.apiBaseUrl}/health`);
+            const response = await fetch(`${this.apiBaseUrl}/api/v1/health`);
             if (response.ok) {
                 const health = await response.json();
                 this.isHybridMode = health.hybrid_chatbot_ready || false;
@@ -664,7 +681,7 @@ async function submitTextDocument() {
     closeTextUploadModal();
     
     try {
-        const response = await fetch(`${chatbot.apiBaseUrl}/add_document`, {
+        const response = await fetch(`${chatbot.apiBaseUrl}/api/v1/documents/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -672,8 +689,10 @@ async function submitTextDocument() {
             body: JSON.stringify({
                 text: text,
                 title: title,
-                document_type: type,
-                source: 'manual_input'
+                metadata: {
+                    document_type: type,
+                    source: 'manual_input'
+                }
             })
         });
         
@@ -681,12 +700,10 @@ async function submitTextDocument() {
         
         if (result.status === 'success') {
             hideUploadProgress(progressControls);
-            showSuccess(`Documento "${title}" agregado exitosamente. Total de documentos: ${result.new_total_documents}`);
+            showSuccess(`Documento "${title}" agregado exitosamente. Documentos agregados: ${result.documents_added}`);
             
-            // Update document count in header
-            if (chatbot.docCountElement) {
-                chatbot.docCountElement.textContent = `${result.new_total_documents} Documentos`;
-            }
+            // Update document count (would need to fetch new total)
+            await chatbot.loadBackendStats();
             
             // Update statistics
             await chatbot.checkServerCapabilities();
@@ -713,7 +730,7 @@ async function handleFileUpload(file) {
         const formData = new FormData();
         formData.append('file', file);
         
-        const response = await fetch(`${chatbot.apiBaseUrl}/add_document`, {
+        const response = await fetch(`${chatbot.apiBaseUrl}/api/v1/documents/`, {
             method: 'POST',
             body: formData
         });
@@ -722,12 +739,10 @@ async function handleFileUpload(file) {
         
         if (result.status === 'success') {
             hideUploadProgress(progressControls);
-            showSuccess(`PDF "${file.name}" procesado exitosamente. ${result.documents_added} artículos agregados. Total: ${result.new_total_documents} documentos`);
+            showSuccess(`PDF "${file.name}" procesado exitosamente. ${result.documents_added} artículos agregados.`);
             
-            // Update document count in header
-            if (chatbot.docCountElement) {
-                chatbot.docCountElement.textContent = `${result.new_total_documents} Documentos`;
-            }
+            // Update document count by reloading stats
+            await chatbot.loadBackendStats();
             
             // Update statistics
             await chatbot.checkServerCapabilities();
@@ -785,8 +800,8 @@ class DocumentManager {
             showLoadingInModal('documentManagerContent', 'Cargando documentos...');
             
             const params = new URLSearchParams({
-                page: page,
-                per_page: this.perPage
+                limit: this.perPage,
+                offset: (page - 1) * this.perPage
             });
             
             // Add filters if set
@@ -796,16 +811,18 @@ class DocumentManager {
                 }
             });
 
-            const response = await fetch(`${this.apiBaseUrl}/list_documents?${params}`);
+            const response = await fetch(`${this.apiBaseUrl}/api/v1/documents/?${params}`);
             const data = await response.json();
 
             if (data.status === 'success') {
                 this.currentDocuments = data.documents;
-                this.currentPage = data.pagination.page;
-                this.totalPages = data.pagination.total_pages;
+                this.currentPage = page;
+                // Since the new API doesn't provide pagination info, calculate it
+                const totalReturned = data.total_returned;
+                const hasMore = totalReturned === this.perPage; // Assume more if we got a full page
                 
                 this.renderDocumentList();
-                this.renderPagination(data.pagination);
+                this.renderSimplePagination(page, hasMore, totalReturned);
             } else {
                 throw new Error(data.error || 'Failed to load documents');
             }
@@ -913,6 +930,31 @@ class DocumentManager {
         paginationContainer.innerHTML = paginationHtml;
     }
 
+    renderSimplePagination(currentPage, hasMore, totalReturned) {
+        const paginationContainer = document.getElementById('documentPagination');
+        
+        let paginationHtml = `
+            <div class="pagination">
+                <button class="pagination-btn" ${currentPage <= 1 ? 'disabled' : ''} 
+                        onclick="documentManager.loadDocuments(${currentPage - 1})">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                
+                <span class="pagination-info">Página ${currentPage}</span>
+                
+                <button class="pagination-btn" ${!hasMore ? 'disabled' : ''} 
+                        onclick="documentManager.loadDocuments(${currentPage + 1})">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+            <div class="pagination-info">
+                Mostrando ${totalReturned} documentos
+            </div>
+        `;
+
+        paginationContainer.innerHTML = paginationHtml;
+    }
+
     applyFilters() {
         this.filters.source = document.getElementById('filterSource').value;
         this.filters.document_type = document.getElementById('filterDocumentType').value;
@@ -932,8 +974,8 @@ class DocumentManager {
 
     async deleteMultiple(documentIds) {
         try {
-            const response = await fetch(`${this.apiBaseUrl}/delete_documents`, {
-                method: 'POST',
+            const response = await fetch(`${this.apiBaseUrl}/api/v1/documents/`, {
+                method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json'
                 },
