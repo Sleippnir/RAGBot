@@ -1,8 +1,8 @@
 # 🏥 AnyoneAI Insurance Chatbot
 
-> **Advanced RAG-powered Insurance Assistant with Modern Modular Architecture**
+> **Advanced RAG-powered Insurance Assistant with Modern Modular Architecture & Docker Support**
 
-A sophisticated insurance policy chatbot that combines **ChromaDB vector search**, **Google Gemini 2.0 Flash**, and **semantic document processing** to provide accurate, context-aware responses about insurance policies and coverage. Now featuring a fully refactored **modular backend architecture** with REST API endpoints.
+A sophisticated insurance policy chatbot that combines **ChromaDB vector search**, **Google Gemini 2.0 Flash**, and **semantic document processing** to provide accurate, context-aware responses about insurance policies and coverage. Features a fully modular **ES6 frontend architecture** and **containerized deployment**.
 
 ![AnyoneAI Logo](frontend/assets/anioneai.png)
 
@@ -11,116 +11,226 @@ A sophisticated insurance policy chatbot that combines **ChromaDB vector search*
 ### 🤖 **AI-Powered Responses**
 - **Google Gemini 2.0 Flash**: Latest AI model for fast, accurate responses
 - **Hybrid Search**: ChromaDB vector search + Brave web search for comprehensive coverage
-- **Semantic Chunking**: Content-boundary document splitting for comprehensive coverage
+- **Optimized Chunking**: 2000-character semantic chunks for better context preservation
 - **Multi-language**: Spanish-optimized for insurance documents
 - **Smart Context**: Automatically chooses between local DB and web search based on query type
 
 ### 🌐 **Hybrid Search Capabilities**
-- **Local Knowledge**: 692+ insurance documents with semantic search
+- **Local Knowledge**: 487+ optimized insurance document chunks with semantic search
 - **Web Intelligence**: Real-time Brave Search API integration
 - **Smart Routing**: Automatic detection of queries needing current information
 - **Source Attribution**: Clear distinction between internal policies and web sources
 - **Force Web Mode**: Option to manually trigger web search for any query
 
-### 🎨 **Modern Web Interface**
-- **3D Effects**: Beautiful animations and visual depth
-- **AnyoneAI Branding**: Custom color scheme and design
-- **Hybrid Indicators**: Visual feedback for search strategy used
-- **Animated Loading**: Subtle typing dots instead of full-screen overlays
-- **Real-time Chat**: Live conversation with chat history
-- **Source Tracking**: Separate counters for local vs web sources
+### 🎨 **Modern Modular Frontend**
+- **ES6 Modules**: Fully refactored modular architecture (15+ organized modules)
+- **Component System**: Reusable chat, document, stats, and UI components
+- **Service Layer**: Centralized API communication and business logic
+- **State Management**: Reactive state system with localStorage persistence
+- **Error Handling**: Comprehensive error boundaries and user notifications
+- **Real-time Updates**: Live statistics, document management, and chat functionality
 
 ### 🏗️ **Enterprise-Ready Architecture**
 - **Modular Backend**: Clean Flask Blueprint architecture with service layers
 - **RESTful API**: Versioned endpoints with proper error handling
 - **Pydantic Validation**: Type-safe request/response models
 - **Service Layer Pattern**: Separation of concerns for maintainability
-- **Persistent Vector Database**: ChromaDB with 692+ documents indexed
-- **Secure API Management**: Environment variables for API keys
+- **Persistent Vector Database**: ChromaDB with 487+ optimized document chunks
+- **Docker Support**: Full containerization with Docker Compose orchestration
 
-## 🚀 Complete Setup Guide
+## 🚀 Quick Start Options
 
-### Prerequisites
-- **Python 3.8+** (recommended: 3.10 or 3.12)
-- **Git** for cloning the repository
-- **Google API Key** for Gemini 2.0 Flash ([Get one here](https://makersuite.google.com/app/apikey))
-- **Brave Search API Key** for web search ([Get one here](https://api.search.brave.com/))
-- **Optional**: OpenRouter API key as fallback
+### Option 1: Docker Deployment (Recommended)
 
-### Step 1: Clone and Navigate
+**Prerequisites**: Docker and Docker Compose installed
 
+1. **Clone the repository**:
 ```bash
-# Clone the repository
 git clone https://github.com/Sleippnir/proyectoFinal_InsuranceChatBot.git
 cd proyectoFinal_InsuranceChatBot
 ```
 
-### Step 2: Environment Configuration
-
-Create a `.env` file in the project root directory:
-
+2. **Set up environment variables**:
 ```bash
-# Create environment file
-touch .env  # On Windows: type nul > .env
-```
+# Copy environment template
+cp backend/.env.example backend/.env
 
-Add your API keys to the `.env` file:
-
-```env
-# Google API Key (Primary - for Gemini 2.0 Flash)
+# Edit with your API keys
 GOOGLE_API_KEY=your_google_api_key_here
-
-# Brave Search API Key (for hybrid web search)
 BRAVE_API_KEY=your_brave_api_key_here
-
-# OpenRouter API Key (Optional fallback)
-OPENROUTER_API_KEY=your_openrouter_key_here
 ```
 
-**🔒 Security Note**: The `.env` file is already in `.gitignore` to prevent accidentally committing your API keys.
+3. **Start with Docker Compose**:
+```bash
+docker-compose up -d
+```
 
-### Step 3: Install Dependencies
+4. **Access the application**:
+- **Frontend**: http://localhost:8080
+- **Backend API**: http://localhost:5000
+- **Health Check**: http://localhost:5000/api/v1/health
+
+### Option 2: Local Development Setup
+
+**Prerequisites**: Python 3.8+, Node.js (optional for advanced frontend dev)
+
+#### Backend Setup
 
 ```bash
-# Navigate to backend directory
-cd backend
-
-# Install Python dependencies (recommended: use uv for faster installs)
-pip install uv  # Optional: for faster package installation
-pip install -r requirements.txt
-
-# Alternative with uv (faster):
-# uv pip install -r requirements.txt
+1. **Clone the repository**:
+```bash
+git clone https://github.com/Sleippnir/proyectoFinal_InsuranceChatBot.git
+cd proyectoFinal_InsuranceChatBot
 ```
 
-**Required packages installed:**
-- `google-generativeai` - Google Gemini integration
-- `chromadb` - Vector database
-- `sentence-transformers` - Text embeddings
-- `flask` & `flask-cors` - REST API server
-- `python-dotenv` - Environment variable management
-- `PyMuPDF` - PDF processing
-- `pandas` - Data manipulation
-- `requests` - HTTP client for Brave Search API
+2. **Set up environment variables**:
+```bash
+# Create environment file in backend directory
+cd backend
+cp .env.example .env
 
-### Step 4: Build the Knowledge Base
+# Edit .env with your API keys
+GOOGLE_API_KEY=your_google_api_key_here
+BRAVE_API_KEY=your_brave_api_key_here
+```
 
+3. **Install dependencies**:
+```bash
+# Install Python dependencies
+pip install -r requirements.txt
+```
+
+4. **Build the knowledge base**:
 ```bash
 # Navigate to source directory
 cd src
 
-# Build ChromaDB from your insurance documents
+# Build ChromaDB from insurance documents
 python chroma_db_builder.py
 ```
 
-**Expected output:**
+5. **Start the backend**:
+```bash
+# Run the Flask API server
+python main.py
 ```
-Building complete ChromaDB database...
-Processing PDFs from directory: ../data
-Processing file: POL120190177.pdf
- -> Extracted 46 articles from POL120190177.pdf
-...
-Successfully stored documents in ChromaDB.
+
+6. **Start the frontend** (in a new terminal):
+```bash
+# Navigate to frontend directory
+cd ../../frontend
+
+# Start simple HTTP server
+python -m http.server 8080
+```
+
+7. **Access the application**:
+- **Frontend**: http://localhost:8080
+- **Backend API**: http://localhost:5000
+
+#### Frontend Development Setup
+
+The frontend uses modern ES6 modules with the following architecture:
+
+```
+frontend/js/
+├── main.js              # Application entry point
+├── config/
+│   └── api-config.js    # API configuration
+├── services/            # Business logic layer
+│   ├── api-service.js   # HTTP client
+│   ├── chat-service.js  # Chat functionality
+│   ├── document-service.js # Document management
+│   └── stats-service.js # Statistics
+├── components/          # UI components
+│   ├── chat-component.js
+│   ├── document-component.js
+│   ├── stats-component.js
+│   ├── ui-component.js
+│   └── error-component.js
+├── utils/              # Utility functions
+│   ├── dom-utils.js
+│   ├── format-utils.js
+│   ├── storage-utils.js
+│   └── animation-utils.js
+└── state/
+    └── app-state.js    # Application state management
+```
+
+## 🐳 Docker Commands
+
+### Development
+```bash
+# Build and start all services
+docker-compose up --build
+
+# Start in background
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+```
+
+### Production
+```bash
+# Build for production
+docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+# Scale services
+docker-compose up --scale backend=2 frontend=1
+```
+
+### Maintenance
+```bash
+# Rebuild specific service
+docker-compose build backend
+docker-compose up -d backend
+
+# Access container shell
+docker-compose exec backend bash
+docker-compose exec frontend sh
+
+# View container stats
+docker stats insurance-chatbot-backend insurance-chatbot-frontend
+```
+
+## 🔧 Configuration
+
+### Environment Variables
+
+**Backend (.env file)**:
+```env
+# AI Model Configuration
+GOOGLE_API_KEY=your_google_api_key_here
+BRAVE_API_KEY=your_brave_api_key_here
+OPENROUTER_API_KEY=optional_fallback_key
+
+# Application Settings
+FLASK_ENV=development
+CHROMA_DB_PATH=./chroma_db
+UPLOAD_FOLDER=./uploads
+
+# API Settings
+MAX_FILE_SIZE=10485760  # 10MB
+ALLOWED_EXTENSIONS=pdf,txt,docx
+```
+
+**Frontend (js/config/api-config.js)**:
+```javascript
+export const API_CONFIG = {
+    baseUrl: 'http://localhost:5000',
+    endpoints: {
+        chat: '/api/v1/chat',
+        health: '/api/v1/health',
+        stats: '/api/v1/stats',
+        documents: '/api/v1/documents'
+    },
+    timeout: 30000
+};
+```
 
 ChromaDB Collection Stats:
 Total Documents: 692
@@ -487,6 +597,229 @@ curl http://localhost:5000/api/v1/stats
 ```
 
 ## 🌟 Future Enhancements
+
+## 📡 API Documentation
+
+### Chat Endpoint
+```http
+POST /api/v1/chat
+Content-Type: application/json
+
+{
+    "message": "¿Qué coberturas tiene la póliza?",
+    "verbose": false,
+    "force_web_search": false
+}
+```
+
+**Response:**
+```json
+{
+    "question": "¿Qué coberturas tiene la póliza?",
+    "answer": "Las pólizas incluyen coberturas para...",
+    "sources_used": 3,
+    "local_sources": 3,
+    "web_sources": 0,
+    "search_strategy": "local_only",
+    "used_web_search": false,
+    "chatbot_type": "hybrid",
+    "status": "success"
+}
+```
+
+### Health Check
+```http
+GET /api/v1/health
+```
+
+**Response:**
+```json
+{
+    "status": "healthy",
+    "timestamp": "2024-01-15T10:30:00Z",
+    "version": "1.0.0",
+    "database": {
+        "status": "connected",
+        "documents": 487,
+        "last_updated": "2024-01-15T09:00:00Z"
+    },
+    "services": {
+        "chatbot": "ready",
+        "hybrid_search": "ready",
+        "web_search": "ready"
+    }
+}
+```
+
+### Statistics
+```http
+GET /api/v1/stats
+```
+
+**Response:**
+```json
+{
+    "total_documents": 487,
+    "total_interactions": 1250,
+    "avg_response_time": 0.85,
+    "web_searches_count": 45,
+    "local_searches_count": 1205,
+    "status": "success"
+}
+```
+
+### Document Management
+```http
+POST /api/v1/documents/
+Content-Type: multipart/form-data
+
+file: [PDF file]
+title: "Policy Document"
+```
+
+```http
+GET /api/v1/documents/?limit=20&offset=0
+```
+
+```http
+DELETE /api/v1/documents/{document_id}
+```
+
+## 🏗️ Architecture Overview
+
+### System Architecture
+```
+┌─────────────────────────────────────────────────────────────┐
+│                   Web Frontend (Port 8080)                 │
+│  🎨 Modern ES6 Modular Architecture                        │
+│  📱 Responsive design with 3D effects                      │
+│  ⚡ Real-time updates and chat functionality               │
+└─────────────────────┬───────────────────────────────────────┘
+                      │ HTTP REST API
+┌─────────────────────▼───────────────────────────────────────┐
+│            Flask API Server (Port 5000)                    │
+│  🔌 RESTful endpoints with proper error handling           │
+│  📋 Pydantic validation and Blueprint architecture         │
+│  🛡️ Service layer pattern for business logic              │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+┌─────────────────────▼───────────────────────────────────────┐
+│           Hybrid Insurance Chatbot Core                    │
+│  🤖 Google Gemini 2.0 Flash integration                   │
+│  🔍 ChromaDB + Brave Search hybrid approach                │
+│  🧠 Smart search strategy selection                        │
+│  📊 Source attribution and response quality                │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+┌─────────────────────▼───────────────────────────────────────┐
+│              ChromaDB Vector Database                       │
+│  📚 487+ optimized document chunks (2000 chars each)       │
+│  🔢 Sentence-transformers embeddings (all-MiniLM-L6-v2)    │
+│  💾 Persistent storage with duplicate prevention           │
+│  ⚡ Fast semantic search and retrieval                     │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Modular Frontend Architecture
+```
+frontend/js/
+├── 🚀 main.js              # Application bootstrap
+├── ⚙️ config/
+│   └── api-config.js       # Centralized configuration
+├── 🔧 services/            # Business logic layer
+│   ├── api-service.js      # HTTP client with error handling
+│   ├── chat-service.js     # Chat functionality and history
+│   ├── document-service.js # Document upload/management
+│   └── stats-service.js    # Real-time statistics
+├── 🧩 components/          # UI component system
+│   ├── chat-component.js   # Chat interface and messaging
+│   ├── document-component.js # Document management UI
+│   ├── stats-component.js  # Statistics dashboard
+│   ├── ui-component.js     # Common UI elements
+│   └── error-component.js  # Error handling and display
+├── 🛠️ utils/              # Utility functions
+│   ├── dom-utils.js        # DOM manipulation helpers
+│   ├── format-utils.js     # Text and data formatting
+│   ├── storage-utils.js    # LocalStorage management
+│   └── animation-utils.js  # Animation and transition helpers
+└── 📊 state/
+    └── app-state.js        # Reactive state management
+```
+
+## 🚀 Roadmap
+
+- [x] **✅ Complete Backend Refactoring**: Modern Flask Blueprint architecture with service layers
+- [x] **✅ Frontend Modularization**: ES6 modules replacing 1400-line monolithic script
+- [x] **✅ Optimized Document Chunking**: Better semantic chunking with 2000-char chunks
+- [x] **✅ Docker Support**: Full containerization with Docker Compose
+- [ ] **Multi-modal Support**: Image and document upload capabilities
+- [ ] **Advanced Analytics**: Usage tracking and performance insights
+- [ ] **API Rate Limiting**: Production-ready scalability and throttling
+- [ ] **Authentication System**: User management and access control
+- [ ] **Real-time Updates**: WebSocket integration for live chat
+- [ ] **Testing Suite**: Comprehensive unit and integration tests
+
+## 🧪 Testing
+
+### Manual Testing Checklist
+- [ ] **Chat functionality**: Send messages and receive responses
+- [ ] **Document upload**: Upload PDF files and see them in document list
+- [ ] **Text document creation**: Create documents via text input
+- [ ] **Document management**: Edit and delete documents
+- [ ] **Statistics updates**: Verify real-time counter updates
+- [ ] **Error handling**: Test invalid inputs and network errors
+- [ ] **Responsive design**: Test on different screen sizes
+
+### API Testing
+```bash
+# Test health endpoint
+curl http://localhost:5000/api/v1/health
+
+# Test chat endpoint
+curl -X POST http://localhost:5000/api/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "¿Qué tipos de seguros tienes?"}'
+
+# Test statistics
+curl http://localhost:5000/api/v1/stats
+```
+
+## 🐳 Production Deployment
+
+### Docker Compose Production
+```yaml
+version: '3.8'
+services:
+  backend:
+    build: ./backend
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped
+    
+  frontend:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+```
+
+### Environment Variables for Production
+```env
+# Production settings
+FLASK_ENV=production
+DEBUG=False
+CORS_ORIGINS=https://yourdomain.com
+
+# Security
+SECRET_KEY=your-secret-key-here
+SSL_REDIRECT=True
+
+# Performance
+WORKERS=4
+TIMEOUT=30
+```
 
 - [ ] **Complete Backend Refactoring**: Consolidate legacy components into service modules
 - [ ] **Frontend Modularization**: Break 1400-line script.js into ES6 modules
