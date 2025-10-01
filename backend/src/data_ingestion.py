@@ -2,11 +2,17 @@ import os
 import re
 import pandas as pd
 import fitz  # PyMuPDF
-from typing import List, Dict, Tuple
+from typing import List, Dict, Tuple, Optional
+import hashlib
+from datetime import datetime
+
+def calculate_content_hash(text: str) -> str:
+    """Calculate a hash of the content for duplicate detection."""
+    return hashlib.md5(text.encode('utf-8')).hexdigest()
 
 def extract_text_from_pdf(pdf_path: str) -> str:
     """
-    Extracts all text from a PDF file using PyMuPDF.
+    Extracts all text from a PDF file using PyMuPDF with better error handling.
 
     Args:
         pdf_path: Path to the PDF file.
@@ -17,23 +23,101 @@ def extract_text_from_pdf(pdf_path: str) -> str:
     try:
         doc = fitz.open(pdf_path)
         text = ""
-        for page in doc:
-            text += page.get_text()
+        
+        for page_num in range(len(doc)):
+            try:
+                page = doc[page_num]
+                page_text = page.get_text()
+                
+                # Clean up the text
+                page_text = re.sub(r'\s+', ' ', page_text.strip())
+                
+                if page_text:
+                    text += page_text + "\n\n"
+                    
+            except Exception as page_error:
+                print(f"Warning: Error reading page {page_num + 1}: {page_error}")
+                continue
+                
         doc.close()
+        
+        # Final cleanup
+        text = text.strip()
         return text
+        
     except Exception as e:
         print(f"Error reading file {pdf_path}: {e}")
         return ""
 
-def chunk_document_semantically(text: str, filename: str, chunk_size: int = 1000) -> List[Dict[str, str]]:
-    """
-    Creates semantic chunks from document text instead of using brittle regex patterns.
-    This approach is more reliable and often better for RAG systems.
+def extract_text_from_txt(txt_path: str) -> str:
+    """Extract text from a TXT file with encoding detection."""
+    import chardet
+    
+    try:
+        # Try to detect encoding
+        with open(txt_path, 'rb') as f:
+            raw_data = f.read()
+            encoding_info = chardet.detect(raw_data)
+            encoding = encoding_info.get('encoding', 'utf-8')
+        
+        # Read with detected encoding
+        with open(txt_path, 'r', encoding=encoding) as f:
+            text = f.read()
+        
+        return text.strip()
+        
+    except Exception as e:
+        print(f"Error reading TXT file {txt_path}: {e}")
+        return ""
 
+def extract_text_from_docx(docx_path: str) -> str:
+    """Extract text from a DOCX file."""
+    try:
+        import docx
+        doc = docx.Document(docx_path)
+        
+        text_parts = []
+        
+        # Extract text from paragraphs
+        for paragraph in doc.paragraphs:
+            if paragraph.text.strip():
+                text_parts.append(paragraph.text.strip())
+        
+        # Extract text from tables
+        for table in doc.tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    if cell.text.strip():
+                        text_parts.append(cell.text.strip())
+        
+        return "\n\n".join(text_parts)
+        
+    except ImportError:
+        raise ImportError("python-docx library is required for DOCX file support")
+    except Exception as e:
+        print(f"Error reading DOCX file {docx_path}: {e}")
+        return ""
+
+def detect_language(text: str) -> str:
+    """Simple language detection based on common words."""
+    spanish_indicators = ['el', 'la', 'de', 'que', 'y', 'en', 'un', 'es', 'se', 'no', 'te', 'lo', 'le', 'da', 'su', 'por', 'son', 'con', 'para', 'del', 'las', 'una', 'más', 'este', 'esta', 'como', 'pero', 'sus', 'fue', 'ser', 'muy', 'todo', 'era', 'año', 'dos', 'mismo', 'hace', 'tiempo', 'casa', 'vida', 'país', 'póliza', 'seguro', 'cobertura', 'artículo']
+    
+    text_lower = text.lower()
+    spanish_count = sum(1 for word in spanish_indicators if word in text_lower)
+    
+    if spanish_count > 5:
+        return 'es'
+    return 'en'
+
+def chunk_document_semantically(text: str, filename: str, chunk_size: int = 1000, overlap: int = 100) -> List[Dict[str, str]]:
+    """
+    Creates semantic chunks from document text with improved chunking strategy.
+    
     Args:
         text: The text content of the document.
         filename: The name of the source file, for reference.
         chunk_size: Target size for semantic chunks.
+        overlap: Number of characters to overlap between chunks.
 
     Returns:
         A list of dictionaries, where each dictionary represents a structured chunk.
@@ -41,52 +125,104 @@ def chunk_document_semantically(text: str, filename: str, chunk_size: int = 1000
     # Clean up the text
     text = re.sub(r'\s+', ' ', text.strip())
     
-    if not text:
+    if not text or len(text) < 20:
         return []
     
     chunks = []
+    content_hash = calculate_content_hash(text)
+    language = detect_language(text)
     
     # Strategy 1: Try to split on clear article boundaries if they exist
-    article_pattern = r'(?i)(?:artículo|articulo|article)\s*(?:n°?\s*)?\d+'
-    article_splits = re.split(article_pattern, text)
+    article_patterns = [
+        r'(?i)(?:artículo|articulo|article)\s*(?:n°?\s*)?\d+',
+        r'(?i)(?:sección|seccion|section)\s*(?:n°?\s*)?\d+',
+        r'(?i)(?:capítulo|capitulo|chapter)\s*(?:n°?\s*)?\d+',
+        r'(?i)(?:cláusula|clausula|clause)\s*(?:n°?\s*)?\d+'
+    ]
     
-    if len(article_splits) > 3:  # Multiple articles found
-        article_numbers = re.findall(r'(?i)(?:artículo|articulo|article)\s*(?:n°?\s*)?(\d+)', text)
+    best_splits = []
+    best_pattern = None
+    
+    for pattern in article_patterns:
+        splits = re.split(pattern, text)
+        if len(splits) > 3 and all(len(s.strip()) > 50 for s in splits[1:]):  # Good splits
+            article_matches = re.findall(pattern, text)
+            if len(article_matches) >= len(splits) - 1:
+                best_splits = splits
+                best_pattern = pattern
+                break
+    
+    if best_splits and best_pattern:
+        # Found good article structure
+        article_numbers = re.findall(r'(?i)(?:artículo|articulo|article|sección|seccion|section|capítulo|capitulo|chapter|cláusula|clausula|clause)\s*(?:n°?\s*)?(\d+)', text)
         
-        for i, chunk in enumerate(article_splits[1:]):  # Skip first empty split
+        for i, chunk in enumerate(best_splits[1:]):  # Skip first empty split
             chunk = chunk.strip()
-            if not chunk:
+            if not chunk or len(chunk) < 20:
                 continue
                 
             # Get article number if available
             article_num = article_numbers[i] if i < len(article_numbers) else str(i + 1)
             
             # Extract title (first reasonable sentence/line)
-            title_match = re.match(r'^[^\.\n]{1,100}', chunk)
-            title = title_match.group(0).strip() if title_match else f"Section {article_num}"
+            title_patterns = [
+                r'^([^.\n]{10,100})',  # First line up to 100 chars
+                r'^([^:]{5,80}):',     # Text before colon
+                r'^([A-ZÁÉÍÓÚÑ][^.]{5,80})'  # Capitalized start
+            ]
+            
+            title = f"Section {article_num}"
+            for pattern in title_patterns:
+                title_match = re.search(pattern, chunk)
+                if title_match:
+                    title = title_match.group(1).strip()
+                    break
             
             # Clean up title
             title = re.sub(r'^[:\.\-\s]+', '', title)
-            if not title:
+            title = re.sub(r'[:\.\-\s]+$', '', title)
+            if not title or len(title) < 3:
                 title = f"Article {article_num}"
             
-            chunks.append({
-                'file_name': os.path.basename(filename),
-                'article_number': article_num,
-                'article_title': title,
-                'article_content': chunk,
-                'chunk_type': 'article'
-            })
+            # Split large chunks further if needed
+            if len(chunk) > chunk_size * 2:
+                sub_chunks = split_long_chunk(chunk, chunk_size, overlap)
+                for j, sub_chunk in enumerate(sub_chunks):
+                    chunks.append({
+                        'file_name': os.path.basename(filename),
+                        'article_number': f"{article_num}.{j+1}",
+                        'article_title': f"{title} (Part {j+1})",
+                        'article_content': sub_chunk,
+                        'chunk_type': 'article_part',
+                        'language': language,
+                        'content_hash': calculate_content_hash(sub_chunk),
+                        'parent_hash': content_hash,
+                        'chunk_index': len(chunks)
+                    })
+            else:
+                chunks.append({
+                    'file_name': os.path.basename(filename),
+                    'article_number': article_num,
+                    'article_title': title,
+                    'article_content': chunk,
+                    'chunk_type': 'article',
+                    'language': language,
+                    'content_hash': calculate_content_hash(chunk),
+                    'parent_hash': content_hash,
+                    'chunk_index': len(chunks)
+                })
     
     # Strategy 2: If no clear articles, create semantic chunks by content
     if not chunks or len(chunks) < 2:
         chunks = []  # Reset if we didn't find good articles
         
-        # Split into reasonable sized chunks on paragraph boundaries
-        paragraphs = [p.strip() for p in text.split('\n\n') if p.strip()]
+        # Try to split on paragraph boundaries first
+        paragraphs = [p.strip() for p in re.split(r'\n\s*\n', text) if p.strip()]
         
-        if not paragraphs:  # If no double newlines, split on single newlines
-            paragraphs = [p.strip() for p in text.split('\n') if p.strip()]
+        if not paragraphs or len(paragraphs) == 1:
+            # If no paragraph breaks, split on sentence boundaries
+            sentences = [s.strip() for s in re.split(r'[.!?]+', text) if s.strip()]
+            paragraphs = sentences
         
         if not paragraphs:  # If still no splits, use the whole text
             paragraphs = [text]
@@ -95,49 +231,113 @@ def chunk_document_semantically(text: str, filename: str, chunk_size: int = 1000
         chunk_num = 1
         
         for para in paragraphs:
-            # If adding this paragraph would make chunk too big, save current chunk
-            if len(current_chunk) + len(para) > chunk_size and current_chunk:
-                # Extract a meaningful title
-                title_match = re.match(r'^[^\.\n]{1,100}', current_chunk.strip())
-                title = title_match.group(0).strip() if title_match else f"Section {chunk_num}"
-                
-                # Clean up title
-                title = re.sub(r'^[:\.\-\s]+', '', title)
-                if not title:
-                    title = f"Section {chunk_num}"
+            # Check if adding this paragraph would make chunk too big
+            potential_length = len(current_chunk) + len(para) + 1
+            
+            if potential_length > chunk_size and current_chunk and len(current_chunk) > chunk_size // 2:
+                # Save current chunk
+                title = extract_chunk_title(current_chunk, chunk_num)
                 
                 chunks.append({
                     'file_name': os.path.basename(filename),
                     'article_number': str(chunk_num),
                     'article_title': title,
                     'article_content': current_chunk.strip(),
-                    'chunk_type': 'semantic_chunk'
+                    'chunk_type': 'semantic_chunk',
+                    'language': language,
+                    'content_hash': calculate_content_hash(current_chunk),
+                    'parent_hash': content_hash,
+                    'chunk_index': chunk_num - 1
                 })
                 
-                current_chunk = para
+                # Start new chunk with overlap if configured
+                if overlap > 0 and len(current_chunk) > overlap:
+                    current_chunk = current_chunk[-overlap:] + " " + para
+                else:
+                    current_chunk = para
                 chunk_num += 1
             else:
                 current_chunk += " " + para if current_chunk else para
         
         # Don't forget the last chunk
         if current_chunk.strip():
-            title_match = re.match(r'^[^\.\n]{1,100}', current_chunk.strip())
-            title = title_match.group(0).strip() if title_match else f"Section {chunk_num}"
-            
-            # Clean up title
-            title = re.sub(r'^[:\.\-\s]+', '', title)
-            if not title:
-                title = f"Section {chunk_num}"
+            title = extract_chunk_title(current_chunk, chunk_num)
             
             chunks.append({
                 'file_name': os.path.basename(filename),
                 'article_number': str(chunk_num),
                 'article_title': title,
                 'article_content': current_chunk.strip(),
-                'chunk_type': 'semantic_chunk'
+                'chunk_type': 'semantic_chunk',
+                'language': language,
+                'content_hash': calculate_content_hash(current_chunk),
+                'parent_hash': content_hash,
+                'chunk_index': chunk_num - 1
             })
     
     return chunks
+
+def split_long_chunk(text: str, max_size: int, overlap: int) -> List[str]:
+    """Split a long chunk into smaller overlapping pieces."""
+    if len(text) <= max_size:
+        return [text]
+    
+    chunks = []
+    start = 0
+    
+    while start < len(text):
+        end = start + max_size
+        
+        if end >= len(text):
+            # Last chunk
+            chunks.append(text[start:])
+            break
+        
+        # Try to break at a sentence boundary
+        chunk_text = text[start:end]
+        last_sentence_end = max(
+            chunk_text.rfind('.'),
+            chunk_text.rfind('!'),
+            chunk_text.rfind('?')
+        )
+        
+        if last_sentence_end > max_size // 2:  # Good sentence break found
+            end = start + last_sentence_end + 1
+        
+        chunks.append(text[start:end])
+        start = end - overlap if overlap > 0 else end
+    
+    return chunks
+
+def extract_chunk_title(text: str, chunk_num: int) -> str:
+    """Extract a meaningful title from a chunk of text."""
+    # Try different patterns to find a good title
+    title_patterns = [
+        r'^([A-ZÁÉÍÓÚÑ][^.\n]{10,80})',  # Capitalized start
+        r'^([^.\n]{10,100})',            # First line
+        r'([^:]{5,80}):',                # Text before colon
+        r'\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\b'  # Title case words
+    ]
+    
+    for pattern in title_patterns:
+        match = re.search(pattern, text.strip())
+        if match:
+            title = match.group(1).strip()
+            # Clean up
+            title = re.sub(r'^[:\.\-\s]+', '', title)
+            title = re.sub(r'[:\.\-\s]+$', '', title)
+            if 10 <= len(title) <= 100:
+                return title
+    
+    # Fallback: use first few words
+    words = text.strip().split()[:8]
+    if words:
+        title = ' '.join(words)
+        if len(title) > 80:
+            title = title[:77] + "..."
+        return title
+    
+    return f"Section {chunk_num}"
 
 def extract_articles_from_text(text: str, filename: str) -> List[Dict[str, str]]:
     """
@@ -146,8 +346,81 @@ def extract_articles_from_text(text: str, filename: str) -> List[Dict[str, str]]
     """
     return chunk_document_semantically(text, filename)
 
+def process_files_from_directory(directory: str, allowed_extensions: Optional[List[str]] = None) -> pd.DataFrame:
+    """
+    Processes all supported files in a given directory, extracts content, and returns a DataFrame.
+
+    Args:
+        directory: The path to the directory containing files.
+        allowed_extensions: List of allowed file extensions. If None, defaults to ['.pdf', '.txt', '.docx']
+
+    Returns:
+        A pandas DataFrame with the structured data of all extracted content.
+    """
+    if allowed_extensions is None:
+        allowed_extensions = ['.pdf', '.txt', '.docx']
+    
+    if not os.path.isdir(directory):
+        print(f"Error: The directory '{directory}' was not found.")
+        return pd.DataFrame()
+
+    all_articles_data = []
+    processed_files = 0
+    failed_files = []
+
+    for filename in os.listdir(directory):
+        file_ext = os.path.splitext(filename.lower())[1]
+        
+        if file_ext not in allowed_extensions:
+            continue
+            
+        file_path = os.path.join(directory, filename)
+        print(f"Processing file: {filename}")
+
+        try:
+            # Extract text based on file type
+            text_content = ""
+            
+            if file_ext == '.pdf':
+                text_content = extract_text_from_pdf(file_path)
+            elif file_ext == '.txt':
+                text_content = extract_text_from_txt(file_path)
+            elif file_ext == '.docx':
+                text_content = extract_text_from_docx(file_path)
+            
+            if text_content and len(text_content.strip()) > 20:
+                articles = extract_articles_from_text(text_content, filename)
+                if articles:
+                    all_articles_data.extend(articles)
+                    print(f" -> Extracted {len(articles)} chunks from {filename}")
+                    processed_files += 1
+                else:
+                    print(f" -> Warning: No content chunks extracted from {filename}")
+            else:
+                print(f" -> Warning: No meaningful text extracted from {filename}")
+                failed_files.append(filename)
+                
+        except Exception as e:
+            print(f" -> Error processing {filename}: {e}")
+            failed_files.append(filename)
+
+    print(f"\nProcessing completed:")
+    print(f"  - Successfully processed: {processed_files} files")
+    print(f"  - Failed to process: {len(failed_files)} files")
+    if failed_files:
+        print(f"  - Failed files: {', '.join(failed_files)}")
+
+    if all_articles_data:
+        df = pd.DataFrame(all_articles_data)
+        print(f"  - Total chunks extracted: {len(df)}")
+        return df
+    else:
+        print("No content was extracted from any files.")
+        return pd.DataFrame()
+
 def process_pdfs_from_directory(pdf_directory: str) -> pd.DataFrame:
     """
+    Legacy function - now uses the more general process_files_from_directory.
     Processes all PDF files in a given directory, extracts articles, and returns a DataFrame.
 
     Args:
@@ -156,28 +429,48 @@ def process_pdfs_from_directory(pdf_directory: str) -> pd.DataFrame:
     Returns:
         A pandas DataFrame with the structured data of all extracted articles.
     """
-    if not os.path.isdir(pdf_directory):
-        print(f"Error: The directory '{pdf_directory}' was not found.")
-        return pd.DataFrame()
+    return process_files_from_directory(pdf_directory, ['.pdf'])
 
-    all_articles_data = []
+def validate_document_content(text: str, min_length: int = 20) -> Tuple[bool, str]:
+    """
+    Validate if document content is meaningful and processable.
+    
+    Args:
+        text: The text content to validate
+        min_length: Minimum length requirement
+        
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if not text:
+        return False, "No text content found"
+    
+    text = text.strip()
+    
+    if len(text) < min_length:
+        return False, f"Text too short (minimum {min_length} characters required)"
+    
+    # Check if text is mostly garbled or encrypted
+    readable_chars = sum(1 for c in text if c.isalnum() or c.isspace() or c in '.,;:!?()-[]{}"\'-/')
+    total_chars = len(text)
+    
+    if total_chars > 0 and (readable_chars / total_chars) < 0.7:
+        return False, "Text appears to be garbled or encoded"
+    
+    # Check for minimum word count
+    words = text.split()
+    if len(words) < 5:
+        return False, "Text contains too few words"
+    
+    return True, "Content is valid"
 
-    for filename in os.listdir(pdf_directory):
-        if filename.lower().endswith(".pdf"):
-            pdf_path = os.path.join(pdf_directory, filename)
-            print(f"Processing file: {filename}")
-
-            text_content = extract_text_from_pdf(pdf_path)
-
-            if text_content:
-                articles = extract_articles_from_text(text_content, filename)
-                if articles:
-                    all_articles_data.extend(articles)
-                    print(f" -> Extracted {len(articles)} articles from {filename}")
-
-    if all_articles_data:
-        df = pd.DataFrame(all_articles_data)
-        return df
-    else:
-        print("No articles were extracted from the provided PDF files.")
-        return pd.DataFrame()
+def get_document_statistics(text: str) -> Dict:
+    """Get statistics about a document's content."""
+    return {
+        'character_count': len(text),
+        'word_count': len(text.split()),
+        'paragraph_count': len([p for p in text.split('\n\n') if p.strip()]),
+        'sentence_count': len([s for s in re.split(r'[.!?]+', text) if s.strip()]),
+        'language': detect_language(text),
+        'content_hash': calculate_content_hash(text)
+    }

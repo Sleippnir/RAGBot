@@ -175,6 +175,30 @@
 
                 <div class="sidebar-section">
                     <h3>
+                        <i class="fas fa-cogs"></i>
+                        Gestión de Documentos
+                    </h3>
+                    <div class="management-section">
+                        <button class="management-btn" onclick="openDocumentManager()">
+                            <i class="fas fa-list"></i>
+                            <div class="btn-content">
+                                <span class="btn-title">Ver Documentos</span>
+                                <span class="btn-desc">Explorar y gestionar</span>
+                            </div>
+                        </button>
+                        
+                        <button class="management-btn" onclick="openSearchModal()">
+                            <i class="fas fa-search"></i>
+                            <div class="btn-content">
+                                <span class="btn-title">Buscar en DB</span>
+                                <span class="btn-desc">Búsqueda avanzada</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>
                         <i class="fas fa-info-circle"></i>
                         Información
                     </h3>
@@ -285,6 +309,90 @@
         <button onclick="hideSuccess()" class="close-success">
             <i class="fas fa-times"></i>
         </button>
+    </div>
+
+    <!-- Document Manager Modal -->
+    <div class="modal-overlay" id="documentManagerModal">
+        <div class="modal large-modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-file-alt"></i> Gestión de Documentos</h3>
+                <button onclick="closeDocumentManagerModal()" class="close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Document Filters -->
+                <div class="document-filters">
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <label for="filterSource">Fuente:</label>
+                            <select id="filterSource">
+                                <option value="">Todas</option>
+                                <option value="pdf_extraction">Extracción PDF</option>
+                                <option value="file_upload">Subida de Archivo</option>
+                                <option value="manual_input">Entrada Manual</option>
+                                <option value="structured_data">Datos Estructurados</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterDocumentType">Tipo:</label>
+                            <select id="filterDocumentType">
+                                <option value="">Todos</option>
+                                <option value="policy_article">Artículo de Póliza</option>
+                                <option value="coverage_info">Info de Cobertura</option>
+                                <option value="claims_procedure">Proc. Reclamos</option>
+                                <option value="general_document">Documento General</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filterFileName">Nombre de Archivo:</label>
+                            <input type="text" id="filterFileName" placeholder="Buscar por nombre...">
+                        </div>
+                        <div class="filter-actions">
+                            <button class="btn-primary" onclick="documentManager.applyFilters()">
+                                <i class="fas fa-filter"></i> Filtrar
+                            </button>
+                            <button class="btn-secondary" onclick="documentManager.clearFilters()">
+                                <i class="fas fa-times"></i> Limpiar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Document List -->
+                <div id="documentManagerContent">
+                    <!-- Documents will be loaded here -->
+                </div>
+                
+                <!-- Pagination -->
+                <div id="documentPagination">
+                    <!-- Pagination will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document View Modal -->
+    <div class="modal-overlay" id="documentViewModal">
+        <div class="modal large-modal">
+            <div class="modal-header">
+                <h3 id="viewDocumentTitle">Ver Documento</h3>
+                <button onclick="closeDocumentViewModal()" class="close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="document-view">
+                    <div class="document-meta" id="viewDocumentMeta">
+                        <!-- Document metadata will be displayed here -->
+                    </div>
+                    <div class="document-content">
+                        <h4>Contenido:</h4>
+                        <pre id="viewDocumentContent"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="script.js"></script>

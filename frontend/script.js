@@ -760,6 +760,321 @@ document.addEventListener('DOMContentLoaded', function() {
     document.addEventListener('click', function(e) {
         if (e.target.classList.contains('modal-overlay')) {
             closeTextUploadModal();
+            closeDocumentManagerModal();
         }
     });
 });
+
+// Document Management Functions
+class DocumentManager {
+    constructor(apiBaseUrl) {
+        this.apiBaseUrl = apiBaseUrl;
+        this.currentDocuments = [];
+        this.currentPage = 1;
+        this.perPage = 20;
+        this.totalPages = 1;
+        this.filters = {
+            source: '',
+            document_type: '',
+            file_name: ''
+        };
+    }
+
+    async loadDocuments(page = 1) {
+        try {
+            showLoadingInModal('documentManagerContent', 'Cargando documentos...');
+            
+            const params = new URLSearchParams({
+                page: page,
+                per_page: this.perPage
+            });
+            
+            // Add filters if set
+            Object.keys(this.filters).forEach(key => {
+                if (this.filters[key]) {
+                    params.append(key, this.filters[key]);
+                }
+            });
+
+            const response = await fetch(`${this.apiBaseUrl}/list_documents?${params}`);
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                this.currentDocuments = data.documents;
+                this.currentPage = data.pagination.page;
+                this.totalPages = data.pagination.total_pages;
+                
+                this.renderDocumentList();
+                this.renderPagination(data.pagination);
+            } else {
+                throw new Error(data.error || 'Failed to load documents');
+            }
+        } catch (error) {
+            console.error('Error loading documents:', error);
+            document.getElementById('documentManagerContent').innerHTML = 
+                `<div class="error-message">Error cargando documentos: ${error.message}</div>`;
+        }
+    }
+
+    renderDocumentList() {
+        const container = document.getElementById('documentManagerContent');
+        
+        if (this.currentDocuments.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-file-alt"></i>
+                    <h3>No se encontraron documentos</h3>
+                    <p>No hay documentos que coincidan con los filtros aplicados.</p>
+                </div>
+            `;
+            return;
+        }
+
+        const documentsHtml = this.currentDocuments.map(doc => `
+            <div class="document-item" data-id="${doc.id}">
+                <div class="document-header">
+                    <div class="document-info">
+                        <h4 class="document-title">
+                            ${doc.metadata.title || doc.metadata.article_title || doc.metadata.file_name || 'Sin título'}
+                        </h4>
+                        <div class="document-meta">
+                            <span class="meta-badge meta-source">${doc.metadata.source || 'unknown'}</span>
+                            <span class="meta-badge meta-type">${doc.metadata.document_type || 'general'}</span>
+                            <span class="meta-info">${doc.length} caracteres</span>
+                            ${doc.metadata.created_date ? `<span class="meta-info">${new Date(doc.metadata.created_date).toLocaleDateString()}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="document-actions">
+                        <button class="btn-icon" onclick="viewDocument('${doc.id}')" title="Ver documento">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn-icon" onclick="editDocument('${doc.id}')" title="Editar documento">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-icon btn-danger" onclick="deleteDocument('${doc.id}')" title="Eliminar documento">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="document-preview">
+                    ${doc.preview}
+                </div>
+            </div>
+        `).join('');
+
+        container.innerHTML = `
+            <div class="document-list">
+                ${documentsHtml}
+            </div>
+        `;
+    }
+
+    renderPagination(pagination) {
+        const paginationContainer = document.getElementById('documentPagination');
+        
+        if (pagination.total_pages <= 1) {
+            paginationContainer.innerHTML = '';
+            return;
+        }
+
+        let paginationHtml = `
+            <div class="pagination">
+                <button class="pagination-btn" ${!pagination.has_prev ? 'disabled' : ''} 
+                        onclick="documentManager.loadDocuments(${pagination.page - 1})">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+        `;
+
+        // Page numbers
+        const startPage = Math.max(1, pagination.page - 2);
+        const endPage = Math.min(pagination.total_pages, pagination.page + 2);
+
+        for (let i = startPage; i <= endPage; i++) {
+            paginationHtml += `
+                <button class="pagination-btn ${i === pagination.page ? 'active' : ''}" 
+                        onclick="documentManager.loadDocuments(${i})">
+                    ${i}
+                </button>
+            `;
+        }
+
+        paginationHtml += `
+                <button class="pagination-btn" ${!pagination.has_next ? 'disabled' : ''} 
+                        onclick="documentManager.loadDocuments(${pagination.page + 1})">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+            <div class="pagination-info">
+                Página ${pagination.page} de ${pagination.total_pages} 
+                (${pagination.total_documents} documentos)
+            </div>
+        `;
+
+        paginationContainer.innerHTML = paginationHtml;
+    }
+
+    applyFilters() {
+        this.filters.source = document.getElementById('filterSource').value;
+        this.filters.document_type = document.getElementById('filterDocumentType').value;
+        this.filters.file_name = document.getElementById('filterFileName').value;
+        
+        this.loadDocuments(1); // Reset to first page when filtering
+    }
+
+    clearFilters() {
+        this.filters = { source: '', document_type: '', file_name: '' };
+        document.getElementById('filterSource').value = '';
+        document.getElementById('filterDocumentType').value = '';
+        document.getElementById('filterFileName').value = '';
+        
+        this.loadDocuments(1);
+    }
+
+    async deleteMultiple(documentIds) {
+        try {
+            const response = await fetch(`${this.apiBaseUrl}/delete_documents`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    document_ids: documentIds
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                showSuccessToast(`${data.deleted_count} documentos eliminados exitosamente`);
+                this.loadDocuments(this.currentPage); // Reload current page
+                
+                // Update document count in header
+                if (window.chatbot) {
+                    window.chatbot.loadBackendStats();
+                }
+            } else {
+                throw new Error(data.error || 'Error eliminando documentos');
+            }
+        } catch (error) {
+            console.error('Error deleting documents:', error);
+            showErrorToast(`Error eliminando documentos: ${error.message}`);
+        }
+    }
+}
+
+// Initialize document manager
+let documentManager;
+
+// Document Management Modal Functions
+function openDocumentManager() {
+    if (!documentManager) {
+        documentManager = new DocumentManager('http://localhost:5000');
+    }
+    
+    document.getElementById('documentManagerModal').style.display = 'block';
+    document.body.style.overflow = 'hidden';
+    
+    // Load documents
+    documentManager.loadDocuments();
+}
+
+function closeDocumentManagerModal() {
+    document.getElementById('documentManagerModal').style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+
+async function viewDocument(documentId) {
+    try {
+        const response = await fetch(`http://localhost:5000/get_document/${documentId}`);
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            const doc = data.document;
+            
+            const modal = document.getElementById('documentViewModal');
+            document.getElementById('viewDocumentTitle').textContent = 
+                doc.metadata.title || doc.metadata.article_title || doc.metadata.file_name || 'Sin título';
+            document.getElementById('viewDocumentContent').textContent = doc.content;
+            document.getElementById('viewDocumentMeta').innerHTML = `
+                <div class="meta-row"><strong>ID:</strong> ${doc.id}</div>
+                <div class="meta-row"><strong>Fuente:</strong> ${doc.metadata.source || 'N/A'}</div>
+                <div class="meta-row"><strong>Tipo:</strong> ${doc.metadata.document_type || 'N/A'}</div>
+                <div class="meta-row"><strong>Tamaño:</strong> ${doc.length} caracteres</div>
+                ${doc.metadata.created_date ? `<div class="meta-row"><strong>Creado:</strong> ${new Date(doc.metadata.created_date).toLocaleString()}</div>` : ''}
+            `;
+            
+            modal.style.display = 'block';
+        } else {
+            throw new Error(data.error || 'Error cargando documento');
+        }
+    } catch (error) {
+        console.error('Error viewing document:', error);
+        showErrorToast(`Error cargando documento: ${error.message}`);
+    }
+}
+
+function closeDocumentViewModal() {
+    document.getElementById('documentViewModal').style.display = 'none';
+}
+
+async function deleteDocument(documentId) {
+    if (!confirm('¿Estás seguro de que quieres eliminar este documento? Esta acción no se puede deshacer.')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`http://localhost:5000/delete_document/${documentId}`, {
+            method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            showSuccessToast('Documento eliminado exitosamente');
+            documentManager.loadDocuments(documentManager.currentPage);
+            
+            // Update document count in header
+            if (window.chatbot) {
+                window.chatbot.loadBackendStats();
+            }
+        } else {
+            throw new Error(data.error || 'Error eliminando documento');
+        }
+    } catch (error) {
+        console.error('Error deleting document:', error);
+        showErrorToast(`Error eliminando documento: ${error.message}`);
+    }
+}
+
+async function editDocument(documentId) {
+    // This would open an edit modal - for now, just show a message
+    showErrorToast('Función de edición en desarrollo');
+}
+
+function showLoadingInModal(containerId, message = 'Cargando...') {
+    document.getElementById(containerId).innerHTML = `
+        <div class="loading-state">
+            <div class="spinner"></div>
+            <p>${message}</p>
+        </div>
+    `;
+}
+
+// Add success toast function if not exists
+function showSuccessToast(message) {
+    const successToast = document.getElementById('successToast');
+    const successMessage = document.getElementById('successMessage');
+    
+    if (successToast && successMessage) {
+        successMessage.textContent = message;
+        successToast.style.display = 'block';
+        
+        setTimeout(() => {
+            successToast.style.display = 'none';
+        }, 5000);
+    }
+}
+
+function hideSuccess() {
+    document.getElementById('successToast').style.display = 'none';
+}
