@@ -23,7 +23,7 @@
 **Current Issue**: Mix of old monolithic files and new modular structure
 
 **Legacy Files (Pre-Refactoring):**
-- `insurance_chatbot.py` (268 lines) - Original standard chatbot
+- `insurance_chatbot.py` (268 lines) - Original standard chatbot, remove if deemed redundant
 - `hybrid_insurance_chatbot.py` (282 lines) - Hybrid chatbot implementation  
 - `chroma_rag_core.py` (274 lines) - RAG core functionality
 - `hybrid_search_engine.py` (242 lines) - Search engine logic

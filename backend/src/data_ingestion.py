@@ -109,7 +109,7 @@ def detect_language(text: str) -> str:
         return 'es'
     return 'en'
 
-def chunk_document_semantically(text: str, filename: str, chunk_size: int = 1000, overlap: int = 100) -> List[Dict[str, str]]:
+def chunk_document_semantically(text: str, filename: str, chunk_size: int = 2000, overlap: int = 200) -> List[Dict[str, str]]:
     """
     Creates semantic chunks from document text with improved chunking strategy.
     
@@ -128,6 +128,26 @@ def chunk_document_semantically(text: str, filename: str, chunk_size: int = 1000
     if not text or len(text) < 20:
         return []
     
+    # For very short texts (less than chunk_size/3), don't split at all
+    if len(text) <= chunk_size // 3:
+        chunks = []
+        content_hash = calculate_content_hash(text)
+        language = detect_language(text)
+        
+        chunks.append({
+            'file_name': os.path.basename(filename),
+            'article_number': '1',
+            'article_title': f"Document: {os.path.basename(filename)}",
+            'article_content': text,
+            'chunk_type': 'single_document',
+            'language': language,
+            'content_hash': content_hash,
+            'parent_hash': content_hash,
+            'chunk_index': 0
+        })
+        
+        return chunks
+    
     chunks = []
     content_hash = calculate_content_hash(text)
     language = detect_language(text)
@@ -144,43 +164,71 @@ def chunk_document_semantically(text: str, filename: str, chunk_size: int = 1000
     best_pattern = None
     
     for pattern in article_patterns:
-        splits = re.split(pattern, text)
-        if len(splits) > 3 and all(len(s.strip()) > 50 for s in splits[1:]):  # Good splits
-            article_matches = re.findall(pattern, text)
-            if len(article_matches) >= len(splits) - 1:
+        # Use finditer to get positions while preserving the headers
+        matches = list(re.finditer(pattern, text))
+        if len(matches) > 2:  # Need at least 3 articles for good structure
+            # Split text while preserving headers
+            splits = []
+            start_pos = 0
+            
+            for match in matches:
+                # Add text before this match (if any)
+                if match.start() > start_pos:
+                    before_text = text[start_pos:match.start()].strip()
+                    if before_text and len(before_text) > 50:
+                        splits.append(before_text)
+                
+                # Find the end of this article (start of next match or end of text)
+                next_match_start = matches[matches.index(match) + 1].start() if match != matches[-1] else len(text)
+                
+                # Extract article content including the header
+                article_content = text[match.start():next_match_start].strip()
+                if article_content and len(article_content) > 50:
+                    splits.append(article_content)
+                
+                start_pos = next_match_start
+            
+            # Check if this gives us good splits
+            if len(splits) >= 3 and all(len(s.strip()) > 50 for s in splits):
                 best_splits = splits
                 best_pattern = pattern
                 break
     
     if best_splits and best_pattern:
-        # Found good article structure
-        article_numbers = re.findall(r'(?i)(?:artículo|articulo|article|sección|seccion|section|capítulo|capitulo|chapter|cláusula|clausula|clause)\s*(?:n°?\s*)?(\d+)', text)
+        # Found good article structure with preserved headers
         
-        for i, chunk in enumerate(best_splits[1:]):  # Skip first empty split
+        for i, chunk in enumerate(best_splits):
             chunk = chunk.strip()
             if not chunk or len(chunk) < 20:
                 continue
                 
-            # Get article number if available
-            article_num = article_numbers[i] if i < len(article_numbers) else str(i + 1)
+            # Extract article number from the chunk content itself
+            article_num_match = re.search(r'(?i)(?:artículo|articulo|article|sección|seccion|section|capítulo|capitulo|chapter|cláusula|clausula|clause)\s*(?:n°?\s*)?(\d+)', chunk)
+            article_num = article_num_match.group(1) if article_num_match else str(i + 1)
             
-            # Extract title (first reasonable sentence/line)
-            title_patterns = [
-                r'^([^.\n]{10,100})',  # First line up to 100 chars
-                r'^([^:]{5,80}):',     # Text before colon
-                r'^([A-ZÁÉÍÓÚÑ][^.]{5,80})'  # Capitalized start
+            # Extract title - look for the header and what follows
+            title = f"Article {article_num}"
+            
+            # Try to extract a meaningful title from the article header
+            header_patterns = [
+                r'(?i)(?:artículo|articulo|article)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
+                r'(?i)(?:sección|seccion|section)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
+                r'(?i)(?:capítulo|capitulo|chapter)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
+                r'(?i)(?:cláusula|clausula|clause)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
+                r'^([^.\n]{10,100})'  # Fallback: first line
             ]
             
-            title = f"Section {article_num}"
-            for pattern in title_patterns:
+            for pattern in header_patterns:
                 title_match = re.search(pattern, chunk)
                 if title_match:
                     title = title_match.group(1).strip()
-                    break
+                    # Clean up title but preserve meaningful content
+                    title = re.sub(r'^[:\.\-\s]+', '', title)
+                    title = re.sub(r'[:\.\-\s]+$', '', title)
+                    if title and len(title) >= 3:
+                        break
             
-            # Clean up title
-            title = re.sub(r'^[:\.\-\s]+', '', title)
-            title = re.sub(r'[:\.\-\s]+$', '', title)
+            # Ensure we have a valid title
             if not title or len(title) < 3:
                 title = f"Article {article_num}"
             

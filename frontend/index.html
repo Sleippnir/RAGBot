@@ -8,6 +8,12 @@
     <link rel="stylesheet" href="styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Module preload for better performance -->
+    <link rel="modulepreload" href="js/main.js">
+    <link rel="modulepreload" href="js/config/api-config.js">
+    <link rel="modulepreload" href="js/services/api-service.js">
+    <link rel="modulepreload" href="js/components/chat-component.js">
 </head>
 <body>
     <div class="app-container">
@@ -71,7 +77,7 @@
                             rows="1"
                             maxlength="500"
                         ></textarea>
-                        <button id="sendButton" class="send-button" onclick="sendMessage()">
+                        <button id="sendButton" class="send-button">
                             <i class="fas fa-paper-plane"></i>
                         </button>
                     </div>
@@ -257,23 +263,26 @@
                 </button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
-                    <label for="docTitle">Título del Documento</label>
-                    <input type="text" id="docTitle" placeholder="Ej: Póliza de Seguro Dental">
-                </div>
-                <div class="form-group">
-                    <label for="docType">Tipo de Documento</label>
-                    <select id="docType">
-                        <option value="policy_article">Artículo de Póliza</option>
-                        <option value="coverage_info">Información de Cobertura</option>
-                        <option value="claims_procedure">Procedimiento de Reclamos</option>
-                        <option value="general_document">Documento General</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="docText">Contenido del Documento</label>
-                    <textarea id="docText" rows="8" placeholder="Ingrese el contenido del documento aquí..."></textarea>
-                </div>
+                <form id="textUploadForm">
+                    <div class="form-group">
+                        <label for="docTitle">Título del Documento</label>
+                        <input type="text" id="docTitle" name="title" placeholder="Ej: Póliza de Seguro Dental" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="docType">Tipo de Documento</label>
+                        <select id="docType" name="document_type">
+                            <option value="policy_article">Artículo de Póliza</option>
+                            <option value="coverage_info">Información de Cobertura</option>
+                            <option value="claims_procedure">Procedimiento de Reclamos</option>
+                            <option value="general_document">Documento General</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="docText">Contenido del Documento</label>
+                        <textarea id="docText" name="content" rows="8" placeholder="Ingrese el contenido del documento aquí..." required></textarea>
+                    </div>
+                    <input type="hidden" name="source" value="manual">
+                </form>
             </div>
             <div class="modal-footer">
                 <button onclick="closeTextUploadModal()" class="btn-secondary">Cancelar</button>
@@ -395,6 +404,109 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- Global compatibility functions for HTML onclick handlers -->
+    <script>
+        // Global functions that will be connected to the modular components once they're loaded
+        let chatComponent, documentComponent, uiComponent, errorComponent;
+        
+        // Wait for the application to be ready
+        window.addEventListener('chatbotReady', (event) => {
+            const app = event.detail.app;
+            chatComponent = app.getComponent('chat');
+            documentComponent = app.getComponent('document');
+            uiComponent = app.getComponent('ui');
+            errorComponent = app.getComponent('error');
+        });
+        
+        // Global functions for HTML onclick handlers
+        window.sendMessage = function() {
+            if (chatComponent) chatComponent.sendMessage();
+        };
+        
+        window.sendExampleQuestion = function(question) {
+            if (chatComponent) {
+                chatComponent.setInputValue(question);
+                chatComponent.sendMessage();
+            }
+        };
+        
+        window.openTextUploadModal = function() {
+            if (documentComponent) documentComponent.openTextUploadModal();
+        };
+        
+        window.closeTextUploadModal = function() {
+            if (documentComponent) documentComponent.closeTextUploadModal();
+        };
+        
+        window.submitTextDocument = function() {
+            const form = document.getElementById('textUploadForm') || 
+                        document.querySelector('form'); // fallback
+            if (form && documentComponent) {
+                const event = new Event('submit', { bubbles: true, cancelable: true });
+                form.dispatchEvent(event);
+            }
+        };
+        
+        window.openDocumentManager = function() {
+            if (documentComponent) documentComponent.openDocumentManager();
+        };
+        
+        window.closeDocumentManagerModal = function() {
+            if (documentComponent) documentComponent.closeDocumentManagerModal();
+        };
+        
+        window.closeDocumentViewModal = function() {
+            if (uiComponent) uiComponent.closeModal('#documentViewModal');
+        };
+        
+        window.clearChatHistory = function() {
+            if (confirm('¿Está seguro de que desea borrar todo el historial de chat?')) {
+                if (window.insuranceChatbotApp) {
+                    const chatService = window.insuranceChatbotApp.getService('chat');
+                    if (chatService) chatService.clearChatHistory();
+                }
+                if (chatComponent) chatComponent.clearChatMessages();
+            }
+        };
+        
+        window.hideError = function() {
+            if (errorComponent) errorComponent.hideError();
+        };
+        
+        window.hideSuccess = function() {
+            // This will be handled by the toast system
+            const successToast = document.getElementById('successToast');
+            if (successToast) successToast.classList.remove('show');
+        };
+        
+        // Document manager object for compatibility
+        window.documentManager = {
+            applyFilters: function() {
+                if (documentComponent) {
+                    const filters = {
+                        source: document.getElementById('filterSource')?.value || '',
+                        document_type: document.getElementById('filterDocumentType')?.value || '',
+                        file_name: document.getElementById('filterFileName')?.value || ''
+                    };
+                    documentComponent.setFilters(filters);
+                }
+            },
+            clearFilters: function() {
+                if (documentComponent) documentComponent.clearFilters();
+                // Clear form inputs
+                const filterInputs = ['filterSource', 'filterDocumentType', 'filterFileName'];
+                filterInputs.forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) element.value = '';
+                });
+            },
+            loadDocuments: function(page) {
+                if (documentComponent) documentComponent.loadDocuments(page);
+            }
+        };
+    </script>
+    
+    <!-- Load the modular application -->
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
