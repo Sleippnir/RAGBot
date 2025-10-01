@@ -91,55 +91,6 @@
             <aside class="sidebar">
                 <div class="sidebar-section">
                     <h3>
-                        <i class="fas fa-history"></i>
-                        Historial
-                    </h3>
-                    <div class="chat-history" id="chatHistory">
-                        <div class="empty-history">
-                            <i class="fas fa-comments"></i>
-                            <p>No hay conversaciones anteriores</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="sidebar-section">
-                    <h3>
-                        <i class="fas fa-chart-bar"></i>
-                        Estadísticas
-                    </h3>
-                    <div class="stats-grid">
-                        <div class="stat-card">
-                            <div class="stat-icon">
-                                <i class="fas fa-comments"></i>
-                            </div>
-                            <div class="stat-info">
-                                <span class="stat-number" id="totalQuestions">0</span>
-                                <span class="stat-label">Preguntas</span>
-                            </div>
-                        </div>
-                        <div class="stat-card">
-                            <div class="stat-icon">
-                                <i class="fas fa-file-alt"></i>
-                            </div>
-                            <div class="stat-info">
-                                <span class="stat-number" id="totalSources">0</span>
-                                <span class="stat-label">Fuentes</span>
-                            </div>
-                        </div>
-                        <div class="stat-card">
-                            <div class="stat-icon">
-                                <i class="fas fa-clock"></i>
-                            </div>
-                            <div class="stat-info">
-                                <span class="stat-number" id="avgResponseTime">0s</span>
-                                <span class="stat-label">Tiempo Prom.</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="sidebar-section">
-                    <h3>
                         <i class="fas fa-plus-circle"></i>
                         Agregar Documentos
                     </h3>
@@ -187,13 +138,62 @@
                             </div>
                         </button>
                         
-                        <button class="management-btn" onclick="openSearchModal()">
-                            <i class="fas fa-search"></i>
+                        <button class="management-btn clear-history-btn" onclick="clearChatHistory()">
+                            <i class="fas fa-broom"></i>
                             <div class="btn-content">
-                                <span class="btn-title">Buscar en DB</span>
-                                <span class="btn-desc">Búsqueda avanzada</span>
+                                <span class="btn-title">Limpiar Historial</span>
+                                <span class="btn-desc">Nueva sesión de chat</span>
                             </div>
                         </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>
+                        <i class="fas fa-chart-bar"></i>
+                        Estadísticas
+                    </h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-comments"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-number" id="totalQuestions">0</span>
+                                <span class="stat-label">Preguntas</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-file-alt"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-number" id="totalSources">0</span>
+                                <span class="stat-label">Fuentes</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-number" id="avgResponseTime">0s</span>
+                                <span class="stat-label">Tiempo Prom.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>
+                        <i class="fas fa-history"></i>
+                        Historial
+                    </h3>
+                    <div class="chat-history" id="chatHistory">
+                        <div class="empty-history">
+                            <i class="fas fa-comments"></i>
+                            <p>No hay conversaciones anteriores</p>
+                        </div>
                     </div>
                 </div>
 

@@ -1078,3 +1078,70 @@ function showSuccessToast(message) {
 function hideSuccess() {
     document.getElementById('successToast').style.display = 'none';
 }
+
+// Clear Chat History Function
+function clearChatHistory() {
+    // Show confirmation dialog
+    if (confirm('¿Estás seguro de que quieres limpiar el historial de chat? Esta acción no se puede deshacer.')) {
+        // Clear chat messages
+        const messagesContainer = document.getElementById('chatMessages');
+        if (messagesContainer) {
+            messagesContainer.innerHTML = `
+                <div class="welcome-message">
+                    <div class="welcome-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h2>¡Hola! Soy tu asistente de seguros</h2>
+                    <p>Puedo ayudarte con información sobre pólizas, coberturas, y responder preguntas específicas sobre seguros.</p>
+                    <div class="example-questions">
+                        <h3>Preguntas de ejemplo:</h3>
+                        <div class="example-chips">
+                            <span class="example-chip" onclick="sendExampleQuestion('¿Qué coberturas tiene la póliza POL320190074?')">
+                                Coberturas de póliza
+                            </span>
+                            <span class="example-chip" onclick="sendExampleQuestion('¿Hay cobertura para COVID-19?')">
+                                Cobertura COVID-19
+                            </span>
+                            <span class="example-chip" onclick="sendExampleQuestion('¿Cuáles son los requisitos para hacer un reclamo?')">
+                                Requisitos de reclamo
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Reset chatbot data
+        if (window.chatbot) {
+            chatbot.chatHistory = [];
+            chatbot.statistics = {
+                totalQuestions: 0,
+                totalSources: 0,
+                totalResponseTime: 0,
+                totalWebSources: 0,
+                hybridSearches: 0
+            };
+            // Update the displays
+            chatbot.updateChatHistoryDisplay();
+            chatbot.updateStatisticsDisplay();
+            chatbot.saveStatistics();
+        }
+        
+        // Clear stored data in localStorage
+        if (typeof(Storage) !== "undefined") {
+            localStorage.removeItem('insurance_chat_history');
+            localStorage.removeItem('insurance_chat_stats');
+        }
+        
+        // Show success message in console
+        console.log('Historial limpiado exitosamente. Nueva sesión iniciada.');
+    }
+}
+
+// Placeholder function for search modal (to be implemented)
+function openSearchModal() {
+    // For now, just open the document manager with a search focus
+    openDocumentManager();
+    // Future: implement dedicated search modal
+    console.log('Advanced search modal - to be implemented');
+}
