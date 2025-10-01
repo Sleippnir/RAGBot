@@ -1,6 +1,11 @@
 # Insurance RAG Chatbot
 
+> **Note**: For faster package installation, use `uv pip install` instead of regular pip. Install with: `pip install uv`
+
 This is a full-stack application that uses a Retrieval-Augmented Generation (RAG) pipeline to answer questions about insurance policies. The application is built with Python and Streamlit, and it uses a local vector store to provide context-aware responses from a language model.
+
+## 🚀 New ChromaDB Implementation Available!
+See [CHROMADB_SETUP.md](CHROMADB_SETUP.md) for the latest implementation using ChromaDB with DeepSeek integration.
 
 ## Technology Stack
 

@@ -1,6 +1,10 @@
 pandas
 PyMuPDF
 sentence-transformers
-faiss-cpu
 openai
 numpy
+chromadb
+flask
+flask-cors
+python-dotenv
+google-generativeai
