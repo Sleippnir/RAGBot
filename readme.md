@@ -1,61 +1,81 @@
+# Insurance RAG Chatbot
 
-# Insurance Policy Generation Chatbot
-
-This is a full-stack application that uses a Retrieval-Augmented Generation (RAG) pipeline to generate insurance policies based on user queries. This project is built with a modern Python stack and is fully containerized for easy deployment.
+This is a full-stack application that uses a Retrieval-Augmented Generation (RAG) pipeline to answer questions about insurance policies. The application is built with Python and Streamlit, and it uses a local vector store to provide context-aware responses from a language model.
 
 ## Technology Stack
 
--   **Backend:** FastAPI
 -   **Frontend:** Streamlit
--   **RAG Pipeline:** Haystack
--   **Vector Store:** ChromaDB
--   **Containerization:** Docker & Docker Compose
+-   **Backend:** Custom Python modules
+-   **RAG Core:**
+    -   **Embeddings:** Sentence-Transformers (`all-MiniLM-L6-v2`)
+    -   **Vector Store:** FAISS (Facebook AI Similarity Search)
+-   **Language Models:** Llama 3, Gemini Pro (via OpenRouter)
 
 ## Getting Started
 
 ### Prerequisites
 
--   Docker and Docker Compose must be installed on your system.
+-   Python 3.8+
+-   An OpenRouter API key
 
-### Installation & Running the Application (WIP)
+### Installation
 
-    -  
+1.  **Clone the repository:**
+    ```bash
+    git clone <repository-url>
+    cd <repository-name>
+    ```
 
-## Project Structure (WIP)
+2.  **Install the dependencies:**
+    There are two `requirements.txt` files—one for the backend and one for the frontend.
+
+    ```bash
+    # Install backend dependencies
+    pip install -r backend/requirements.txt
+
+    # Install frontend dependencies
+    pip install -r frontend/requirements.txt
+    ```
+
+3.  **Place your data:**
+    Ensure that your insurance policy PDF files are located in the `data/queplan_insurance/` directory.
+
+### Running the Application
+
+1.  **Navigate to the `frontend` directory:**
+    ```bash
+    cd frontend
+    ```
+
+2.  **Run the Streamlit app:**
+    ```bash
+    streamlit run app.py
+    ```
+
+3.  **Use the application:**
+    -   Open your web browser to the localhost address provided by Streamlit.
+    -   In the sidebar, enter your OpenRouter API key.
+    -   Click the "Load and Process Data" button to build the vector store.
+    -   Once the data is processed, you can start asking questions about your insurance policies.
+
+## Project Structure
 
 ```
 .
 ├── backend
-│   ├── chatbot_logic.py
-│   ├── data_ingestion
-│   │   ├── all_articles_extraction.py
-│   │   ├── articles_extration.py
-│   │   └── instructions.md
-│   ├── requirements.txt
-│   └── S3_connection
-│       ├── check_aws_connection.py
-│       ├── credentials_&_S3PathVerification.py
-│       ├── Download_dataSet.py
-│       └── instructions.md
+│   ├── src
+│   │   ├── chatbot.py
+│   │   ├── data_ingestion.py
+│   │   └── rag_core.py
+│   └── requirements.txt
 ├── data
-│   ├── queplan_insurance
-│   │   ├── POL120190177.pdf
-│   │   ├── POL320130223.pdf
-│   │   ├── POL320150503.pdf
-│   │   ├── POL320180100.pdf
-│   │   ├── POL320190074.pdf
-│   │   ├── POL320200071.pdf
-│   │   ├── POL320200214.pdf
-│   │   ├── POL320210063.pdf
-│   │   └── POL320210210.pdf
-│   └── structure_data
-│       ├── articulos_extraidos.csv
-│       └── polizas_estructuradas.csv
+│   └── queplan_insurance
+│       ├── POL120190177.pdf
+│       └── ... (other PDF files)
 ├── frontend
 │   ├── app.py
 │   ├── assets
 │   │   └── anioneai.png
 │   └── requirements.txt
-├── readme.md
-└── WBS.md
+└── readme.md
 ```
