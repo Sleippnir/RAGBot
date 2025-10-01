@@ -15,8 +15,8 @@ class InsuranceChatbot:
     def __init__(self, 
                  chroma_db_path: str = "../chroma_db",
                  google_api_key: str = None,
-                 model: str = "gemini-2.0-flash-exp",
-                 max_context_docs: int = 5):
+                 model: str = "gemini-2.5-flash",
+                 max_context_docs: int = 10):
         """
         Initialize the insurance chatbot.
         
@@ -129,7 +129,7 @@ FORMATO DE RESPUESTA:
                 full_prompt,
                 generation_config=genai.types.GenerationConfig(
                     temperature=0.1,  # Low temperature for more consistent, factual responses
-                    max_output_tokens=1000,
+                    max_output_tokens=2500,
                     top_p=0.8,
                     top_k=10
                 )
