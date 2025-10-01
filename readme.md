@@ -10,16 +10,25 @@ A sophisticated insurance policy chatbot that combines **ChromaDB vector search*
 
 ### 🤖 **AI-Powered Responses**
 - **Google Gemini 2.0 Flash**: Latest AI model for fast, accurate responses
-- **Semantic Search**: ChromaDB with sentence-transformers embeddings
+- **Hybrid Search**: ChromaDB vector search + Brave web search for comprehensive coverage
 - **COVID-19 Detection**: Fixed semantic chunking for comprehensive coverage detection
 - **Multi-language**: Spanish-optimized for insurance documents
+- **Smart Context**: Automatically chooses between local DB and web search based on query type
+
+### 🌐 **Hybrid Search Capabilities**
+- **Local Knowledge**: 386+ insurance documents with semantic search
+- **Web Intelligence**: Real-time Brave Search API integration
+- **Smart Routing**: Automatic detection of queries needing current information
+- **Source Attribution**: Clear distinction between internal policies and web sources
+- **Force Web Mode**: Option to manually trigger web search for any query
 
 ### 🎨 **Modern Web Interface**
 - **3D Effects**: Beautiful animations and visual depth
 - **AnyoneAI Branding**: Custom color scheme and design
+- **Hybrid Indicators**: Visual feedback for search strategy used
 - **Animated Loading**: Subtle typing dots instead of full-screen overlays
 - **Real-time Chat**: Live conversation with chat history
-- **Responsive Design**: Works on desktop and mobile
+- **Source Tracking**: Separate counters for local vs web sources
 
 ### 🔧 **Technical Excellence**
 - **Persistent Vector Database**: ChromaDB with 386+ documents indexed
@@ -33,6 +42,7 @@ A sophisticated insurance policy chatbot that combines **ChromaDB vector search*
 - **Python 3.8+** (recommended: 3.10 or 3.12)
 - **Git** for cloning the repository
 - **Google API Key** for Gemini 2.0 Flash ([Get one here](https://makersuite.google.com/app/apikey))
+- **Brave Search API Key** for web search ([Get one here](https://api.search.brave.com/))
 - **Optional**: OpenRouter API key as fallback
 
 ### Step 1: Clone and Navigate
@@ -57,6 +67,9 @@ Add your API keys to the `.env` file:
 ```env
 # Google API Key (Primary - for Gemini 2.0 Flash)
 GOOGLE_API_KEY=your_google_api_key_here
+
+# Brave Search API Key (for hybrid web search)
+BRAVE_API_KEY=your_brave_api_key_here
 
 # OpenRouter API Key (Optional fallback)
 OPENROUTER_API_KEY=your_openrouter_key_here
@@ -86,6 +99,7 @@ pip install -r requirements.txt
 - `python-dotenv` - Environment variable management
 - `PyMuPDF` - PDF processing
 - `pandas` - Data manipulation
+- `requests` - HTTP client for Brave Search API
 
 ### Step 4: Build the Knowledge Base
 

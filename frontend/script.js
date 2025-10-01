@@ -7,13 +7,17 @@ class InsuranceChatbot {
         this.statistics = {
             totalQuestions: 0,
             totalSources: 0,
-            totalResponseTime: 0
+            totalResponseTime: 0,
+            totalWebSources: 0,
+            hybridSearches: 0
         };
+        this.isHybridMode = true; // Default to hybrid mode
         
         this.initializeElements();
         this.setupEventListeners();
         this.loadChatHistory();
         this.updateStatistics();
+        this.checkServerCapabilities();
     }
     
     initializeElements() {
@@ -101,11 +105,15 @@ class InsuranceChatbot {
             // Add bot response
             this.addMessage(response.answer, 'bot', {
                 sources: response.sources_used,
+                localSources: response.local_sources || 0,
+                webSources: response.web_sources || 0,
+                searchStrategy: response.search_strategy || 'local_only',
+                chatbotType: response.chatbot_type || 'standard',
                 responseTime: Math.round(responseTime / 1000 * 10) / 10
             });
             
             // Update statistics
-            this.updateStats(response.sources_used, responseTime);
+            this.updateStats(response.sources_used, responseTime, response.web_sources || 0, response.used_web_search || false);
             
             // Save to history
             this.saveChatToHistory(message, response.answer);
@@ -117,14 +125,15 @@ class InsuranceChatbot {
         }
     }
     
-    async sendToBackend(message) {
+    async sendToBackend(message, forceWebSearch = false) {
         const response = await fetch(`${this.apiBaseUrl}/chat`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-                message: message
+                message: message,
+                force_web_search: forceWebSearch
             })
         });
         
@@ -158,15 +167,34 @@ class InsuranceChatbot {
             messageWrapper.appendChild(messageContent);
             
             // Add metadata for bot messages
-            if (metadata.sources || metadata.responseTime) {
+            if (metadata.sources || metadata.responseTime || metadata.searchStrategy) {
                 const metaDiv = document.createElement('div');
                 metaDiv.className = 'message-meta';
                 
                 if (metadata.sources) {
-                    const sourcesSpan = document.createElement('span');
-                    sourcesSpan.className = 'sources-info';
-                    sourcesSpan.innerHTML = `<i class="fas fa-file-alt"></i> ${metadata.sources} fuentes`;
-                    metaDiv.appendChild(sourcesSpan);
+                    const sourcesContainer = document.createElement('span');
+                    sourcesContainer.className = 'sources-info';
+                    
+                    if (metadata.searchStrategy === 'hybrid' && metadata.webSources > 0) {
+                        sourcesContainer.innerHTML = `
+                            <i class="fas fa-database"></i> ${metadata.localSources} local + 
+                            <i class="fas fa-globe"></i> ${metadata.webSources} web
+                        `;
+                        sourcesContainer.className += ' hybrid-sources';
+                    } else {
+                        sourcesContainer.innerHTML = `<i class="fas fa-file-alt"></i> ${metadata.sources} fuentes`;
+                    }
+                    
+                    metaDiv.appendChild(sourcesContainer);
+                }
+                
+                if (metadata.chatbotType) {
+                    const typeSpan = document.createElement('span');
+                    typeSpan.className = 'chatbot-type';
+                    typeSpan.innerHTML = metadata.chatbotType === 'hybrid' ? 
+                        '<i class="fas fa-magic"></i> Híbrido' : 
+                        '<i class="fas fa-database"></i> Estándar';
+                    metaDiv.appendChild(typeSpan);
                 }
                 
                 if (metadata.responseTime) {
@@ -271,10 +299,14 @@ class InsuranceChatbot {
         this.errorToast.classList.remove('show');
     }
     
-    updateStats(sources, responseTime) {
+    updateStats(sources, responseTime, webSources = 0, usedWebSearch = false) {
         this.statistics.totalQuestions++;
         this.statistics.totalSources += sources;
         this.statistics.totalResponseTime += responseTime;
+        this.statistics.totalWebSources += webSources;
+        if (usedWebSearch) {
+            this.statistics.hybridSearches++;
+        }
         
         this.updateStatisticsDisplay();
         this.saveStatistics();
@@ -300,12 +332,43 @@ class InsuranceChatbot {
             const response = await fetch(`${this.apiBaseUrl}/stats`);
             if (response.ok) {
                 const stats = await response.json();
-                if (this.docCountElement && stats.total_documents) {
-                    this.docCountElement.textContent = `${stats.total_documents} Documentos`;
+                if (this.docCountElement && stats.stats) {
+                    this.docCountElement.textContent = `${stats.stats.total_documents || 386} Documentos`;
                 }
             }
         } catch (error) {
-            console.error('Error loading backend stats:', error);
+            console.warn('Could not load backend stats:', error);
+        }
+    }
+    
+    async checkServerCapabilities() {
+        try {
+            const response = await fetch(`${this.apiBaseUrl}/health`);
+            if (response.ok) {
+                const health = await response.json();
+                this.isHybridMode = health.hybrid_chatbot_ready || false;
+                
+                // Update UI to show hybrid capabilities
+                if (this.isHybridMode) {
+                    this.showHybridModeIndicator();
+                }
+                
+                console.log(`Chatbot mode: ${health.chatbot_type || 'unknown'}`);
+            }
+        } catch (error) {
+            console.warn('Could not check server capabilities:', error);
+            this.isHybridMode = false;
+        }
+    }
+    
+    showHybridModeIndicator() {
+        // Add hybrid mode indicator to the header
+        const headerStats = document.querySelector('.header-stats');
+        if (headerStats && !document.querySelector('.hybrid-indicator')) {
+            const hybridDiv = document.createElement('div');
+            hybridDiv.className = 'stat-item hybrid-indicator';
+            hybridDiv.innerHTML = '<i class="fas fa-magic"></i><span>Búsqueda Híbrida</span>';
+            headerStats.appendChild(hybridDiv);
         }
     }
     
@@ -513,3 +576,190 @@ const animationStyles = `
 const animationSheet = document.createElement('style');
 animationSheet.textContent = animationStyles;
 document.head.appendChild(animationSheet);
+
+// Document Upload Functionality
+function openTextUploadModal() {
+    document.getElementById('textUploadModal').classList.add('active');
+}
+
+function closeTextUploadModal() {
+    document.getElementById('textUploadModal').classList.remove('active');
+    // Clear form
+    document.getElementById('docTitle').value = '';
+    document.getElementById('docType').value = 'policy_article';
+    document.getElementById('docText').value = '';
+}
+
+function showUploadProgress(title = 'Subiendo documento...') {
+    const modal = document.getElementById('uploadProgressModal');
+    const titleElement = document.getElementById('uploadProgressTitle');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('uploadProgressText');
+    
+    titleElement.textContent = title;
+    progressFill.style.width = '0%';
+    progressText.textContent = 'Preparando...';
+    modal.classList.add('active');
+    
+    // Simulate progress
+    let progress = 0;
+    const progressInterval = setInterval(() => {
+        progress += Math.random() * 30;
+        if (progress > 90) progress = 90;
+        
+        progressFill.style.width = progress + '%';
+        
+        if (progress < 30) {
+            progressText.textContent = 'Preparando archivo...';
+        } else if (progress < 60) {
+            progressText.textContent = 'Procesando contenido...';
+        } else if (progress < 90) {
+            progressText.textContent = 'Generando embeddings...';
+        }
+    }, 200);
+    
+    return { progressInterval, progressFill, progressText, modal };
+}
+
+function hideUploadProgress(progressControls) {
+    if (progressControls.progressInterval) {
+        clearInterval(progressControls.progressInterval);
+    }
+    progressControls.progressFill.style.width = '100%';
+    progressControls.progressText.textContent = 'Completado!';
+    
+    setTimeout(() => {
+        progressControls.modal.classList.remove('active');
+    }, 500);
+}
+
+function showSuccess(message) {
+    const toast = document.getElementById('successToast');
+    const messageElement = document.getElementById('successMessage');
+    
+    messageElement.textContent = message;
+    toast.classList.add('show');
+    
+    // Auto hide after 5 seconds
+    setTimeout(() => {
+        hideSuccess();
+    }, 5000);
+}
+
+function hideSuccess() {
+    document.getElementById('successToast').classList.remove('show');
+}
+
+async function submitTextDocument() {
+    const title = document.getElementById('docTitle').value.trim();
+    const type = document.getElementById('docType').value;
+    const text = document.getElementById('docText').value.trim();
+    
+    if (!title || !text) {
+        showError('Por favor complete todos los campos requeridos');
+        return;
+    }
+    
+    const progressControls = showUploadProgress('Agregando documento...');
+    closeTextUploadModal();
+    
+    try {
+        const response = await fetch(`${chatbot.apiBaseUrl}/add_document`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                text: text,
+                title: title,
+                document_type: type,
+                source: 'manual_input'
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.status === 'success') {
+            hideUploadProgress(progressControls);
+            showSuccess(`Documento "${title}" agregado exitosamente. Total de documentos: ${result.new_total_documents}`);
+            
+            // Update document count in header
+            if (chatbot.docCountElement) {
+                chatbot.docCountElement.textContent = `${result.new_total_documents} Documentos`;
+            }
+            
+            // Update statistics
+            await chatbot.checkServerCapabilities();
+        } else {
+            hideUploadProgress(progressControls);
+            showError(result.error || 'Error al agregar documento');
+        }
+    } catch (error) {
+        hideUploadProgress(progressControls);
+        showError('Error de conexión al agregar documento');
+        console.error('Upload error:', error);
+    }
+}
+
+async function handleFileUpload(file) {
+    if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+        showError('Por favor seleccione un archivo PDF válido');
+        return;
+    }
+    
+    const progressControls = showUploadProgress('Subiendo PDF...');
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const response = await fetch(`${chatbot.apiBaseUrl}/add_document`, {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.status === 'success') {
+            hideUploadProgress(progressControls);
+            showSuccess(`PDF "${file.name}" procesado exitosamente. ${result.documents_added} artículos agregados. Total: ${result.new_total_documents} documentos`);
+            
+            // Update document count in header
+            if (chatbot.docCountElement) {
+                chatbot.docCountElement.textContent = `${result.new_total_documents} Documentos`;
+            }
+            
+            // Update statistics
+            await chatbot.checkServerCapabilities();
+        } else {
+            hideUploadProgress(progressControls);
+            showError(result.error || 'Error al procesar PDF');
+        }
+    } catch (error) {
+        hideUploadProgress(progressControls);
+        showError('Error de conexión al subir archivo');
+        console.error('File upload error:', error);
+    }
+}
+
+// Setup file input listener
+document.addEventListener('DOMContentLoaded', function() {
+    const pdfFileInput = document.getElementById('pdfFileInput');
+    if (pdfFileInput) {
+        pdfFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFileUpload(file);
+                // Clear the input so the same file can be selected again
+                e.target.value = '';
+            }
+        });
+    }
+    
+    // Close modals when clicking outside
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('modal-overlay')) {
+            closeTextUploadModal();
+        }
+    });
+});

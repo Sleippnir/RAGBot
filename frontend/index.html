@@ -140,6 +140,41 @@
 
                 <div class="sidebar-section">
                     <h3>
+                        <i class="fas fa-plus-circle"></i>
+                        Agregar Documentos
+                    </h3>
+                    <div class="upload-section">
+                        <!-- File Upload -->
+                        <div class="upload-card">
+                            <div class="upload-icon">
+                                <i class="fas fa-file-pdf"></i>
+                            </div>
+                            <h4>Subir PDF</h4>
+                            <p>Agregar nuevas pólizas de seguro</p>
+                            <input type="file" id="pdfFileInput" accept=".pdf" style="display: none;">
+                            <button class="upload-btn" onclick="document.getElementById('pdfFileInput').click()">
+                                <i class="fas fa-upload"></i>
+                                Seleccionar PDF
+                            </button>
+                        </div>
+                        
+                        <!-- Text Input -->
+                        <div class="upload-card">
+                            <div class="upload-icon">
+                                <i class="fas fa-edit"></i>
+                            </div>
+                            <h4>Texto Manual</h4>
+                            <p>Agregar documentos de texto</p>
+                            <button class="upload-btn" onclick="openTextUploadModal()">
+                                <i class="fas fa-pen"></i>
+                                Agregar Texto
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>
                         <i class="fas fa-info-circle"></i>
                         Información
                     </h3>
@@ -186,6 +221,70 @@
                 <i class="fas fa-times"></i>
             </button>
         </div>
+    </div>
+
+    <!-- Text Upload Modal -->
+    <div class="modal-overlay" id="textUploadModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-edit"></i> Agregar Documento de Texto</h3>
+                <button onclick="closeTextUploadModal()" class="close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="docTitle">Título del Documento</label>
+                    <input type="text" id="docTitle" placeholder="Ej: Póliza de Seguro Dental">
+                </div>
+                <div class="form-group">
+                    <label for="docType">Tipo de Documento</label>
+                    <select id="docType">
+                        <option value="policy_article">Artículo de Póliza</option>
+                        <option value="coverage_info">Información de Cobertura</option>
+                        <option value="claims_procedure">Procedimiento de Reclamos</option>
+                        <option value="general_document">Documento General</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="docText">Contenido del Documento</label>
+                    <textarea id="docText" rows="8" placeholder="Ingrese el contenido del documento aquí..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeTextUploadModal()" class="btn-secondary">Cancelar</button>
+                <button onclick="submitTextDocument()" class="btn-primary">
+                    <i class="fas fa-save"></i> Guardar Documento
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Progress Modal -->
+    <div class="modal-overlay" id="uploadProgressModal">
+        <div class="modal small-modal">
+            <div class="modal-body text-center">
+                <div class="upload-progress">
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h3 id="uploadProgressTitle">Subiendo documento...</h3>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <p id="uploadProgressText">Procesando archivo...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Toast -->
+    <div class="success-toast" id="successToast">
+        <i class="fas fa-check-circle"></i>
+        <span id="successMessage">Documento agregado exitosamente</span>
+        <button onclick="hideSuccess()" class="close-success">
+            <i class="fas fa-times"></i>
+        </button>
     </div>
 
     <script src="script.js"></script>
