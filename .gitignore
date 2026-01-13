@@ -91,6 +91,11 @@ htmlcov/
 # Documentation builds
 docs/_build/
 
+# Markdown files
+*.md
+!README.md
+!readme.md
+
 # Backup files
 *.bak
 *.backup

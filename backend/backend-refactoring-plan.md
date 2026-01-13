@@ -23,8 +23,8 @@
 **Current Issue**: Mix of old monolithic files and new modular structure
 
 **Legacy Files (Pre-Refactoring):**
-- `insurance_chatbot.py` (268 lines) - Original standard chatbot, remove if deemed redundant
-- `hybrid_insurance_chatbot.py` (282 lines) - Hybrid chatbot implementation  
+- `rag_bot.py` (268 lines) - Original standard chatbot, remove if deemed redundant
+- `hybrid_rag_bot.py` (282 lines) - Hybrid chatbot implementation  
 - `chroma_rag_core.py` (274 lines) - RAG core functionality
 - `hybrid_search_engine.py` (242 lines) - Search engine logic
 - `brave_search_client.py` (198 lines) - API client
@@ -62,14 +62,14 @@ services/
 ├── chatbot/
 │   ├── __init__.py
 │   ├── base_chatbot.py (abstract base)
-│   ├── standard_chatbot.py (from insurance_chatbot.py)
-│   ├── hybrid_chatbot.py (from hybrid_insurance_chatbot.py)
+│   ├── standard_chatbot.py (from rag_bot.py)
+│   ├── hybrid_chatbot.py (from hybrid_rag_bot.py)
 │   └── chatbot_factory.py
 ```
 
 **Files to Refactor:**
-- `insurance_chatbot.py` → `services/chatbot/standard_chatbot.py`
-- `hybrid_insurance_chatbot.py` → `services/chatbot/hybrid_chatbot.py`
+- `rag_bot.py` → `services/chatbot/standard_chatbot.py`
+- `hybrid_rag_bot.py` → `services/chatbot/hybrid_chatbot.py`
 - Update `services/chatbot_service.py` to use factory pattern
 
 #### **1.2 Consolidate Search & RAG Logic**
@@ -206,7 +206,7 @@ config/
 ### **Large Files Requiring Split:**
 - `data_ingestion.py` (476 lines) → Split into 4-5 modules
 - `chroma_rag_core.py` (274 lines) → Refactor into service
-- `hybrid_insurance_chatbot.py` (282 lines) → Simplify with base class
+- `hybrid_rag_bot.py` (282 lines) → Simplify with base class
 - `chroma_db_builder.py` (268 lines) → Integrate with pipeline
 
 ### **Files in Good Shape:**

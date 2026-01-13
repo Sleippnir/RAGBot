@@ -1,4 +1,4 @@
-"""Configuration management for the Insurance Chatbot API."""
+"""Configuration management for the RagBot API."""
 
 import os
 import tempfile

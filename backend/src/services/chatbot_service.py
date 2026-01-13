@@ -3,8 +3,8 @@
 import os
 from typing import Optional, Dict, Any
 
-from insurance_chatbot import InsuranceChatbot
-from hybrid_insurance_chatbot import HybridInsuranceChatbot
+from rag_bot import RagBot
+from hybrid_rag_bot import HybridRagBot
 
 
 class ChatbotService:
@@ -13,8 +13,8 @@ class ChatbotService:
     def __init__(self, chroma_db_path: str):
         """Initialize the chatbot service with ChromaDB path."""
         self.chroma_db_path = chroma_db_path
-        self.chatbot: Optional[InsuranceChatbot] = None
-        self.hybrid_chatbot: Optional[HybridInsuranceChatbot] = None
+        self.chatbot: Optional[RagBot] = None
+        self.hybrid_chatbot: Optional[HybridRagBot] = None
         self._initialize_chatbots()
     
     def _initialize_chatbots(self) -> bool:
@@ -23,7 +23,7 @@ class ChatbotService:
         
         # Initialize standard chatbot
         try:
-            self.chatbot = InsuranceChatbot(chroma_db_path=self.chroma_db_path)
+            self.chatbot = RagBot(chroma_db_path=self.chroma_db_path)
             print("✅ Standard chatbot initialized successfully")
         except Exception as e:
             print(f"❌ Failed to initialize standard chatbot: {e}")
@@ -31,7 +31,7 @@ class ChatbotService:
         
         # Initialize hybrid chatbot
         try:
-            self.hybrid_chatbot = HybridInsuranceChatbot(chroma_db_path=self.chroma_db_path)
+            self.hybrid_chatbot = HybridRagBot(chroma_db_path=self.chroma_db_path)
             print("✅ Hybrid chatbot initialized successfully")
         except Exception as e:
             print(f"⚠️ Failed to initialize hybrid chatbot: {e}")

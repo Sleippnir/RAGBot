@@ -1,6 +1,6 @@
 /**
  * Main Application Entry Point
- * Initializes and bootstraps the modular Insurance Chatbot application
+ * Initializes and bootstraps the modular RagBot application
  */
 
 // Import services
@@ -26,7 +26,7 @@ import { API_CONFIG } from './config/api-config.js';
  * Main Application Class
  * Coordinates all components and manages application lifecycle
  */
-class InsuranceChatbotApp {
+class RagBotApp {
     constructor() {
         this.isInitialized = false;
         this.components = new Map();
@@ -39,7 +39,7 @@ class InsuranceChatbotApp {
      */
     async initialize() {
         try {
-            console.log('🚀 Initializing Insurance Chatbot Application...');
+            console.log('🚀 Initializing RagBot Application...');
 
             // Initialize services
             this.initializeServices();
@@ -229,16 +229,16 @@ class InsuranceChatbotApp {
             welcomeDiv.className = 'welcome-message';
             welcomeDiv.innerHTML = `
                 <div class="welcome-content">
-                    <h2>👋 ¡Bienvenido al Chatbot de Seguros!</h2>
-                    <p>Estoy aquí para ayudarte con todas tus preguntas sobre seguros. Puedes preguntarme sobre:</p>
+                    <h2>👋 Welcome to RagBot!</h2>
+                    <p>I can help you answer questions based on your uploaded documents. You can ask about:</p>
                     <ul>
-                        <li>🏠 Seguros de hogar y propiedad</li>
-                        <li>🚗 Seguros de vehículos</li>
-                        <li>❤️ Seguros de vida y salud</li>
-                        <li>💼 Seguros comerciales</li>
-                        <li>📄 Pólizas y coberturas</li>
+                        <li>📄 Your uploaded PDFs and notes</li>
+                        <li>🔎 Specific facts from your documents</li>
+                        <li>🧠 Summaries and key takeaways</li>
+                        <li>🧾 Definitions, procedures, and policies</li>
+                        <li>✅ Requirements and compliance items</li>
                     </ul>
-                    <p>¡Escribe tu pregunta para comenzar!</p>
+                    <p>Type your question to get started!</p>
                 </div>
             `;
             chatMessages.appendChild(welcomeDiv);
@@ -253,11 +253,11 @@ class InsuranceChatbotApp {
         // Show error message to user
         const errorMessage = `
             <div class="initialization-error">
-                <h2>❌ Error de Inicialización</h2>
-                <p>Ha ocurrido un error al inicializar la aplicación:</p>
+                <h2>❌ Initialization Error</h2>
+                <p>An error occurred while initializing the application:</p>
                 <p><strong>${error.message}</strong></p>
                 <button onclick="window.location.reload()" class="btn btn-primary">
-                    🔄 Recargar Página
+                    🔄 Reload Page
                 </button>
             </div>
         `;
@@ -292,13 +292,13 @@ class InsuranceChatbotApp {
 
     handleOnline() {
         console.log('🌐 Connection restored');
-        uiComponent.showSuccess('Conexión restaurada');
+        uiComponent.showSuccess('Connection restored');
         this.checkServerHealth();
     }
 
     handleOffline() {
         console.log('📴 Connection lost');
-        uiComponent.showError('Sin conexión a internet. Algunas funciones pueden no estar disponibles.');
+        uiComponent.showError('No internet connection. Some features may be unavailable.');
     }
 
     /**
@@ -403,7 +403,7 @@ function initializeWhenReady() {
  */
 async function initializeApplication() {
     // Create and initialize the application
-    const app = new InsuranceChatbotApp();
+    const app = new RagBotApp();
     
     // Enable debug mode in development
     if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
@@ -411,7 +411,7 @@ async function initializeApplication() {
     }
 
     // Make app globally available
-    window.insuranceChatbotApp = app;
+    window.ragBotApp = app;
 
     // Initialize the application
     await app.initialize();
@@ -421,5 +421,5 @@ async function initializeApplication() {
 initializeWhenReady();
 
 // Export for module usage
-export { InsuranceChatbotApp };
-export default InsuranceChatbotApp;
+export { RagBotApp };
+export default RagBotApp;

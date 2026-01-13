@@ -10,8 +10,8 @@ except ImportError:
     def secure_filename(filename):
         return filename.replace('/', '_').replace('\\', '_')
 
-from insurance_chatbot import InsuranceChatbot
-from hybrid_insurance_chatbot import HybridInsuranceChatbot
+from rag_bot import RagBot
+from hybrid_rag_bot import HybridRagBot
 from data_ingestion import extract_text_from_pdf, extract_articles_from_text
 from sentence_transformers import SentenceTransformer
 from dotenv import load_dotenv
@@ -42,7 +42,7 @@ def initialize_chatbots():
     
     # Initialize standard chatbot
     try:
-        chatbot = InsuranceChatbot(chroma_db_path=chroma_db_path)
+        chatbot = RagBot(chroma_db_path=chroma_db_path)
         print("✅ Standard chatbot initialized successfully")
     except Exception as e:
         print(f"❌ Failed to initialize standard chatbot: {e}")
@@ -50,7 +50,7 @@ def initialize_chatbots():
     
     # Initialize hybrid chatbot
     try:
-        hybrid_chatbot = HybridInsuranceChatbot(chroma_db_path=chroma_db_path)
+        hybrid_chatbot = HybridRagBot(chroma_db_path=chroma_db_path)
         print("✅ Hybrid chatbot initialized successfully")
     except Exception as e:
         print(f"⚠️ Failed to initialize hybrid chatbot: {e}")
@@ -1197,7 +1197,7 @@ def internal_error(error):
     }), 500
 
 if __name__ == '__main__':
-    print("🚀 Starting Enhanced Insurance Chatbot API with Hybrid Search...")
+    print("🚀 Starting Enhanced RagBot API with Hybrid Search...")
     
     # Initialize chatbots
     if initialize_chatbots():
@@ -1210,3 +1210,4 @@ if __name__ == '__main__':
         app.run(host='0.0.0.0', port=5000, debug=True)
     else:
         print("❌ Failed to start - no chatbot available")
+

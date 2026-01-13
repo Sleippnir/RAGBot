@@ -1,5 +1,6 @@
 import { apiService } from './api-service.js';
 import { API_CONFIG, APP_CONSTANTS } from '../config/api-config.js';
+import { appState } from '../state/app-state.js';
 
 /**
  * Chat Service
@@ -93,6 +94,8 @@ export class ChatService {
         } catch (error) {
             console.warn('Could not save chat history to localStorage:', error);
         }
+
+        appState.addChatMessage(chatEntry);
     }
 
     /**
@@ -120,6 +123,8 @@ export class ChatService {
         } catch (error) {
             console.warn('Could not clear chat history from localStorage:', error);
         }
+
+        appState.set('chatHistory', [], true);
     }
 
     /**

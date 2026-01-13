@@ -78,7 +78,7 @@ cd backend && uv pip install -r requirements.txt
 cd src && python chroma_db_builder.py
 
 # Run chatbot
-python insurance_chatbot.py
+python rag_bot.py
 ```
 
 ## Performance Tips

@@ -1,9 +1,9 @@
 import { documentService } from '../services/document-service.js';
-import { statsService } from '../services/stats-service.js';
 import { appState } from '../state/app-state.js';
 import { findElement, createElement, createLoadingElement, createEmptyState } from '../utils/dom-utils.js';
 import { formatFileSize, formatDate, formatDocumentMetadata } from '../utils/format-utils.js';
 import { fadeIn, fadeOut, animateProgress } from '../utils/animation-utils.js';
+import { statsComponent } from './stats-component.js';
 
 /**
  * Document Component
@@ -273,7 +273,11 @@ export class DocumentComponent {
                 // Reload documents to show the new one
                 this.loadDocuments(appState.get('documentPagination.currentPage'));
                 // Update stats to refresh document counter
-                statsService.loadBackendStats();
+                try {
+                    await statsComponent.loadBackendStats();
+                } catch (statsError) {
+                    console.warn('No se pudieron refrescar las estadísticas:', statsError);
+                }
             } else {
                 this.showUploadStatus('Error al subir archivo', 'error');
                 this.showError(result.error || 'Error al procesar archivo');
@@ -317,7 +321,11 @@ export class DocumentComponent {
                 // Reload documents
                 this.loadDocuments(appState.get('documentPagination.currentPage'));
                 // Update stats to refresh document counter
-                statsService.loadBackendStats();
+                try {
+                    await statsComponent.loadBackendStats();
+                } catch (statsError) {
+                    console.warn('No se pudieron refrescar las estadísticas:', statsError);
+                }
             } else {
                 this.showError(result.error || 'Error al agregar documento');
             }
@@ -534,8 +542,8 @@ export class DocumentComponent {
 
     showSuccess(message) {
         // Use the global UI component for success toasts
-        if (window.insuranceChatbotApp) {
-            const uiComponent = window.insuranceChatbotApp.components.get('ui');
+        if (window.ragBotApp) {
+            const uiComponent = window.ragBotApp.components.get('ui');
             if (uiComponent) {
                 uiComponent.showSuccess(message);
                 return;

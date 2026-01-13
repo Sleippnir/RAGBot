@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# Insurance Chatbot Setup Script
+# RagBot Setup Script
 # This script sets up the complete development environment
 
 set -e  # Exit on any error
 
-echo "🏥 AnyoneAI Insurance Chatbot Setup"
+echo "🏥 AnyoneAI RagBot Setup"
 echo "===================================="
 
 # Check if required tools are installed
@@ -134,7 +134,7 @@ main() {
     fi
     
     echo ""
-    echo "🎉 Setup complete! Enjoy your AI insurance assistant!"
+    echo "🎉 Setup complete! Enjoy your AI RagBot!"
 }
 
 # Run main function

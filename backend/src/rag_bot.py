@@ -1,5 +1,6 @@
 import os
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from typing import List, Dict, Optional
 from chroma_rag_core import ChromaRAGCore
 from dotenv import load_dotenv
@@ -7,22 +8,20 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 
-class InsuranceChatbot:
+class RagBot:
     """
     Insurance policy chatbot using ChromaDB for retrieval and DeepSeek for generation.
     """
     
     def __init__(self, 
                  chroma_db_path: str = "../chroma_db",
-                 google_api_key: str = None,
-                 model: str = "gemini-2.5-flash",
+                 model: str = "models/gemini-3-flash-preview",
                  max_context_docs: int = 15):
         """
-        Initialize the insurance chatbot.
+        Initialize the RagBot.
         
         Args:
             chroma_db_path: Path to ChromaDB database
-            google_api_key: Google API key for Gemini
             model: Gemini model to use
             max_context_docs: Maximum number of context documents to retrieve
         """
@@ -35,17 +34,16 @@ class InsuranceChatbot:
             raise RuntimeError(f"Failed to initialize ChromaDB: {e}")
         
         # Set up Google Gemini API - NEVER hardcode API keys!
-        self.api_key = google_api_key or os.getenv('GOOGLE_API_KEY')
+        self.api_key = os.getenv('GOOGLE_API_KEY')
         if not self.api_key:
-            raise ValueError("Google API key not provided. Set GOOGLE_API_KEY environment variable or pass google_api_key parameter.")
+            raise ValueError("Google API key not provided. Set GOOGLE_API_KEY environment variable.")
         self.model = model
         self.max_context_docs = max_context_docs
         
-        # Configure Google Generative AI
-        genai.configure(api_key=self.api_key)
-        self.client = genai.GenerativeModel(self.model)
+        # Configure Google GenAI client
+        self.client = genai.Client(api_key=self.api_key)
         
-        # System prompt for the insurance chatbot
+        # System prompt for the RagBot
         self.system_prompt = """Eres un asistente especializado en pólizas de seguros médicos. Tu trabajo es ayudar a los usuarios a entender las coberturas, exclusiones, y términos de sus pólizas de seguro.
 
 INSTRUCCIONES:
@@ -125,9 +123,10 @@ FORMATO DE RESPUESTA:
             full_prompt = f"{self.system_prompt}\n\nCONTEXTO:\n{context}\n\nPREGUNTA: {user_question}"
             
             # Generate content using Gemini
-            response = self.client.generate_content(
-                full_prompt,
-                generation_config=genai.types.GenerationConfig(
+            response = self.client.models.generate_content(
+                model=self.model,
+                contents=full_prompt,
+                config=types.GenerateContentConfig(
                     temperature=0.1,  # Low temperature for more consistent, factual responses
                     max_output_tokens=2500,
                     top_p=0.8,
@@ -181,7 +180,7 @@ FORMATO DE RESPUESTA:
     def interactive_chat(self):
         """Run an interactive chat session."""
         
-        print("🏥 Chatbot de Seguros Médicos")
+        print("🏥 RagBot Médicos")
         print("=" * 50)
         print("Pregúntame sobre coberturas, exclusiones, o cualquier aspecto de las pólizas de seguro.")
         print("Escribe 'salir' para terminar, 'ayuda' para ver ejemplos.")
@@ -236,7 +235,7 @@ def main():
     
     try:
         # Initialize chatbot
-        chatbot = InsuranceChatbot()
+        chatbot = RagBot()
         
         # Test with a few questions first
         print("🧪 Probando el chatbot con algunas preguntas...")

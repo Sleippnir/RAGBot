@@ -1,5 +1,6 @@
 import { apiService } from './api-service.js';
 import { API_CONFIG, APP_CONSTANTS } from '../config/api-config.js';
+import { appState } from '../state/app-state.js';
 
 /**
  * Statistics Service
@@ -121,6 +122,7 @@ export class StatsService {
         };
         
         this.saveStatistics();
+        appState.set('statistics', this.getCalculatedStats(), true);
     }
 
     /**

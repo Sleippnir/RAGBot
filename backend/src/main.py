@@ -1,11 +1,11 @@
-"""Main entry point for the Insurance Chatbot API."""
+"""Main entry point for the RagBot API."""
 
 import os
 from api.app import create_app
 
 def main():
     """Main function to run the application."""
-    print("🚀 Starting Enhanced Insurance Chatbot API with Hybrid Search...")
+    print("🚀 Starting Enhanced RagBot API with Hybrid Search...")
     
     # Get configuration environment
     config_name = os.environ.get('FLASK_ENV', 'development')

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AnyoneAI Insurance Chatbot</title>
+    <title>AnyoneAI RagBot</title>
     <link rel="icon" href="assets/anioneai.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -24,17 +24,17 @@
                     <img src="assets/anioneai.png" alt="AnyoneAI" class="logo">
                     <div class="logo-text">
                         <h1>AnyoneAI</h1>
-                        <span>Insurance Assistant</span>
+                        <span>RagBot</span>
                     </div>
                 </div>
                 <div class="header-stats">
                     <div class="stat-item">
                         <i class="fas fa-database"></i>
-                        <span id="doc-count">386 Documentos</span>
+                        <span id="doc-count">386 Documents</span>
                     </div>
                     <div class="stat-item">
                         <i class="fas fa-shield-alt"></i>
-                        <span>Seguro y Privado</span>
+                        <span>Secure & Private</span>
                     </div>
                 </div>
             </div>
@@ -49,19 +49,13 @@
                         <div class="welcome-icon">
                             <i class="fas fa-robot"></i>
                         </div>
-                        <h2>¡Hola! Soy tu asistente de seguros</h2>
-                        <p>Puedo ayudarte con información sobre pólizas, coberturas, y responder preguntas específicas sobre seguros.</p>
+                        <h2>Hello! I'm your assistant</h2>
+                        <p>I can help you with information from your documents and answer specific questions.</p>
                         <div class="example-questions">
-                            <h3>Preguntas de ejemplo:</h3>
+                            <h3>Example questions:</h3>
                             <div class="example-chips">
-                                <span class="example-chip" onclick="sendExampleQuestion('¿Qué coberturas tiene la póliza POL320190074?')">
-                                    Coberturas de póliza
-                                </span>
-                                <span class="example-chip" onclick="sendExampleQuestion('¿Hay cobertura para COVID-19?')">
-                                    Cobertura COVID-19
-                                </span>
-                                <span class="example-chip" onclick="sendExampleQuestion('¿Cuáles son los requisitos para hacer un reclamo?')">
-                                    Requisitos de reclamo
+                                <span class="example-chip" onclick="sendExampleQuestion('What information is in document POL320190074?')">
+                                    Document overview
                                 </span>
                             </div>
                         </div>
@@ -73,12 +67,13 @@
                     <div class="chat-input-wrapper">
                         <textarea 
                             id="chatInput" 
-                            placeholder="Escribe tu pregunta sobre seguros aquí..."
+                            placeholder="Type your question here..."
                             rows="1"
                             maxlength="500"
                         ></textarea>
-                        <button id="sendButton" class="send-button">
-                            <i class="fas fa-paper-plane"></i>
+                        <button id="sendButton" class="send-button" type="button" aria-label="Enviar mensaje">
+                            <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                            <span class="sr-only">Enviar mensaje</span>
                         </button>
                     </div>
                     <div class="input-footer">
@@ -98,7 +93,7 @@
                 <div class="sidebar-section">
                     <h3>
                         <i class="fas fa-plus-circle"></i>
-                        Agregar Documentos
+                        Agregar Documents
                     </h3>
                     <div class="upload-section">
                         <!-- File Upload -->
@@ -106,12 +101,13 @@
                             <div class="upload-icon">
                                 <i class="fas fa-file-pdf"></i>
                             </div>
-                            <h4>Subir PDF</h4>
-                            <p>Agregar nuevas pólizas de seguro</p>
-                            <input type="file" id="pdfFileInput" accept=".pdf" style="display: none;">
+                            <h4>Upload PDF</h4>
+                            <p>Add new documents to your knowledge base</p>
+                            <label for="pdfFileInput" class="sr-only">Select a PDF file to upload</label>
+                            <input type="file" id="pdfFileInput" accept=".pdf" style="display: none;" aria-label="Selector de archivo PDF">
                             <button class="upload-btn" onclick="document.getElementById('pdfFileInput').click()">
                                 <i class="fas fa-upload"></i>
-                                Seleccionar PDF
+                                Select PDF
                             </button>
                         </div>
                         
@@ -120,11 +116,11 @@
                             <div class="upload-icon">
                                 <i class="fas fa-edit"></i>
                             </div>
-                            <h4>Texto Manual</h4>
-                            <p>Agregar documentos de texto</p>
+                            <h4>Manual Text</h4>
+                            <p>Agregar Documents de texto</p>
                             <button class="upload-btn" onclick="openTextUploadModal()">
                                 <i class="fas fa-pen"></i>
-                                Agregar Texto
+                                Add Text
                             </button>
                         </div>
                     </div>
@@ -133,22 +129,22 @@
                 <div class="sidebar-section">
                     <h3>
                         <i class="fas fa-cogs"></i>
-                        Gestión de Documentos
+                        Gestión de Documents
                     </h3>
                     <div class="management-section">
                         <button class="management-btn" onclick="openDocumentManager()">
                             <i class="fas fa-list"></i>
                             <div class="btn-content">
-                                <span class="btn-title">Ver Documentos</span>
-                                <span class="btn-desc">Explorar y gestionar</span>
+                                <span class="btn-title">Ver Documents</span>
+                                <span class="btn-desc">Browse and manage</span>
                             </div>
                         </button>
                         
                         <button class="management-btn clear-history-btn" onclick="clearChatHistory()">
                             <i class="fas fa-broom"></i>
                             <div class="btn-content">
-                                <span class="btn-title">Limpiar Historial</span>
-                                <span class="btn-desc">Nueva sesión de chat</span>
+                                <span class="btn-title">Clear History</span>
+                                <span class="btn-desc">New chat session</span>
                             </div>
                         </button>
                     </div>
@@ -157,7 +153,7 @@
                 <div class="sidebar-section">
                     <h3>
                         <i class="fas fa-chart-bar"></i>
-                        Estadísticas
+                        Statistics
                     </h3>
                     <div class="stats-grid">
                         <div class="stat-card">
@@ -166,7 +162,7 @@
                             </div>
                             <div class="stat-info">
                                 <span class="stat-number" id="totalQuestions">0</span>
-                                <span class="stat-label">Preguntas</span>
+                                <span class="stat-label">Questions</span>
                             </div>
                         </div>
                         <div class="stat-card">
@@ -175,7 +171,7 @@
                             </div>
                             <div class="stat-info">
                                 <span class="stat-number" id="totalSources">0</span>
-                                <span class="stat-label">Fuentes</span>
+                                <span class="stat-label">Sources</span>
                             </div>
                         </div>
                         <div class="stat-card">
@@ -184,7 +180,7 @@
                             </div>
                             <div class="stat-info">
                                 <span class="stat-number" id="avgResponseTime">0s</span>
-                                <span class="stat-label">Tiempo Prom.</span>
+                                <span class="stat-label">Avg. Time</span>
                             </div>
                         </div>
                     </div>
@@ -193,12 +189,12 @@
                 <div class="sidebar-section">
                     <h3>
                         <i class="fas fa-history"></i>
-                        Historial
+                        History
                     </h3>
                     <div class="chat-history" id="chatHistory">
                         <div class="empty-history">
                             <i class="fas fa-comments"></i>
-                            <p>No hay conversaciones anteriores</p>
+                            <p>No previous conversations</p>
                         </div>
                     </div>
                 </div>
@@ -206,28 +202,28 @@
                 <div class="sidebar-section">
                     <h3>
                         <i class="fas fa-info-circle"></i>
-                        Información
+                        Information
                     </h3>
                     <div class="info-cards">
                         <div class="info-card">
                             <i class="fas fa-shield-check"></i>
                             <div>
-                                <h4>Datos Seguros</h4>
-                                <p>Toda la información se procesa de forma segura y privada</p>
+                                <h4>Secure Data</h4>
+                                <p>Toda la Information se procesa de forma segura y privada</p>
                             </div>
                         </div>
                         <div class="info-card">
                             <i class="fas fa-brain"></i>
                             <div>
-                                <h4>IA Avanzada</h4>
+                                <h4>Advanced AI</h4>
                                 <p>Powered by ChromaDB y modelos de lenguaje avanzados</p>
                             </div>
                         </div>
                         <div class="info-card">
                             <i class="fas fa-search"></i>
                             <div>
-                                <h4>Búsqueda Semántica</h4>
-                                <p>Encuentra información relevante automáticamente</p>
+                                <h4>Semantic Search</h4>
+                                <p>Encuentra Information relevante automáticamente</p>
                             </div>
                         </div>
                     </div>
@@ -239,16 +235,17 @@
         <div class="loading-overlay" id="loadingOverlay">
             <div class="loading-spinner">
                 <div class="spinner"></div>
-                <p>Procesando tu consulta...</p>
+                <p>Processing your request...</p>
             </div>
         </div>
 
         <!-- Error Toast -->
         <div class="error-toast" id="errorToast">
             <i class="fas fa-exclamation-triangle"></i>
-            <span id="errorMessage">Error al procesar la solicitud</span>
-            <button onclick="hideError()" class="close-error">
-                <i class="fas fa-times"></i>
+            <span id="errorMessage">Error processing the request</span>
+            <button onclick="hideError()" class="close-error" type="button" aria-label="Close error notice">
+                <i class="fas fa-times" aria-hidden="true"></i>
+                <span class="sr-only">Cerrar</span>
             </button>
         </div>
     </div>
@@ -257,37 +254,38 @@
     <div class="modal-overlay" id="textUploadModal">
         <div class="modal">
             <div class="modal-header">
-                <h3><i class="fas fa-edit"></i> Agregar Documento de Texto</h3>
-                <button onclick="closeTextUploadModal()" class="close-modal">
-                    <i class="fas fa-times"></i>
+                <h3><i class="fas fa-edit"></i> Add Text Document</h3>
+                <button onclick="closeTextUploadModal()" class="close-modal" type="button" aria-label="Close text upload window">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span class="sr-only">Cerrar</span>
                 </button>
             </div>
             <div class="modal-body">
                 <form id="textUploadForm">
                     <div class="form-group">
-                        <label for="docTitle">Título del Documento</label>
-                        <input type="text" id="docTitle" name="title" placeholder="Ej: Póliza de Seguro Dental" required>
+                        <label for="docTitle">Document Title</label>
+                        <input type="text" id="docTitle" name="title" placeholder="e.g., Project Notes" required>
                     </div>
                     <div class="form-group">
-                        <label for="docType">Tipo de Documento</label>
+                        <label for="docType">Document Type</label>
                         <select id="docType" name="document_type">
-                            <option value="policy_article">Artículo de Póliza</option>
-                            <option value="coverage_info">Información de Cobertura</option>
-                            <option value="claims_procedure">Procedimiento de Reclamos</option>
-                            <option value="general_document">Documento General</option>
+                            <option value="policy_article">Article</option>
+                            <option value="coverage_info">Information de Cobertura</option>
+                            <option value="claims_procedure">Procedure Guide</option>
+                            <option value="general_document">General Document</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="docText">Contenido del Documento</label>
-                        <textarea id="docText" name="content" rows="8" placeholder="Ingrese el contenido del documento aquí..." required></textarea>
+                        <label for="docText">Document Content</label>
+                        <textarea id="docText" name="content" rows="8" placeholder="Ingrese el Document Content aquí..." required></textarea>
                     </div>
                     <input type="hidden" name="source" value="manual">
                 </form>
             </div>
             <div class="modal-footer">
-                <button onclick="closeTextUploadModal()" class="btn-secondary">Cancelar</button>
+                <button onclick="closeTextUploadModal()" class="btn-secondary">Cancel</button>
                 <button onclick="submitTextDocument()" class="btn-primary">
-                    <i class="fas fa-save"></i> Guardar Documento
+                    <i class="fas fa-save"></i> Save Document
                 </button>
             </div>
         </div>
@@ -301,11 +299,11 @@
                     <div class="upload-icon">
                         <i class="fas fa-cloud-upload-alt"></i>
                     </div>
-                    <h3 id="uploadProgressTitle">Subiendo documento...</h3>
+                    <h3 id="uploadProgressTitle">Uploading document...</h3>
                     <div class="progress-bar">
                         <div class="progress-fill" id="progressFill"></div>
                     </div>
-                    <p id="uploadProgressText">Procesando archivo...</p>
+                    <p id="uploadProgressText">Processing file...</p>
                 </div>
             </div>
         </div>
@@ -314,9 +312,10 @@
     <!-- Success Toast -->
     <div class="success-toast" id="successToast">
         <i class="fas fa-check-circle"></i>
-        <span id="successMessage">Documento agregado exitosamente</span>
-        <button onclick="hideSuccess()" class="close-success">
-            <i class="fas fa-times"></i>
+        <span id="successMessage">Document added successfully</span>
+        <button onclick="hideSuccess()" class="close-success" type="button" aria-label="Close success notice">
+            <i class="fas fa-times" aria-hidden="true"></i>
+            <span class="sr-only">Cerrar</span>
         </button>
     </div>
 
@@ -324,9 +323,10 @@
     <div class="modal-overlay" id="documentManagerModal">
         <div class="modal large-modal">
             <div class="modal-header">
-                <h3><i class="fas fa-file-alt"></i> Gestión de Documentos</h3>
-                <button onclick="closeDocumentManagerModal()" class="close-modal">
-                    <i class="fas fa-times"></i>
+                <h3><i class="fas fa-file-alt"></i> Gestión de Documents</h3>
+                <button onclick="closeDocumentManagerModal()" class="close-modal" type="button" aria-label="Cerrar gestor de Documents">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span class="sr-only">Cerrar</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -334,35 +334,35 @@
                 <div class="document-filters">
                     <div class="filter-row">
                         <div class="filter-group">
-                            <label for="filterSource">Fuente:</label>
+                            <label for="filterSource">Source:</label>
                             <select id="filterSource">
-                                <option value="">Todas</option>
-                                <option value="pdf_extraction">Extracción PDF</option>
-                                <option value="file_upload">Subida de Archivo</option>
-                                <option value="manual_input">Entrada Manual</option>
-                                <option value="structured_data">Datos Estructurados</option>
+                                <option value="">All</option>
+                                <option value="pdf_extraction">PDF Extraction</option>
+                                <option value="file_upload">File Upload</option>
+                                <option value="manual_input">Manual Entry</option>
+                                <option value="structured_data">Structured Data</option>
                             </select>
                         </div>
                         <div class="filter-group">
-                            <label for="filterDocumentType">Tipo:</label>
+                            <label for="filterDocumentType">Type:</label>
                             <select id="filterDocumentType">
-                                <option value="">Todos</option>
-                                <option value="policy_article">Artículo de Póliza</option>
-                                <option value="coverage_info">Info de Cobertura</option>
-                                <option value="claims_procedure">Proc. Reclamos</option>
-                                <option value="general_document">Documento General</option>
+                                <option value="">All</option>
+                                <option value="policy_article">Article</option>
+                                <option value="coverage_info">Reference Info</option>
+                                <option value="claims_procedure">Procedure Guide</option>
+                                <option value="general_document">General Document</option>
                             </select>
                         </div>
                         <div class="filter-group">
-                            <label for="filterFileName">Nombre de Archivo:</label>
-                            <input type="text" id="filterFileName" placeholder="Buscar por nombre...">
+                            <label for="filterFileName">File Name:</label>
+                            <input type="text" id="filterFileName" placeholder="Search by name...">
                         </div>
                         <div class="filter-actions">
                             <button class="btn-primary" onclick="documentManager.applyFilters()">
-                                <i class="fas fa-filter"></i> Filtrar
+                                <i class="fas fa-filter"></i> Filter
                             </button>
                             <button class="btn-secondary" onclick="documentManager.clearFilters()">
-                                <i class="fas fa-times"></i> Limpiar
+                                <i class="fas fa-times"></i> Clear
                             </button>
                         </div>
                     </div>
@@ -385,9 +385,10 @@
     <div class="modal-overlay" id="documentViewModal">
         <div class="modal large-modal">
             <div class="modal-header">
-                <h3 id="viewDocumentTitle">Ver Documento</h3>
-                <button onclick="closeDocumentViewModal()" class="close-modal">
-                    <i class="fas fa-times"></i>
+                <h3 id="viewDocumentTitle">View Document</h3>
+                <button onclick="closeDocumentViewModal()" class="close-modal" type="button" aria-label="Cerrar visor de Documents">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <span class="sr-only">Cerrar</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -396,7 +397,7 @@
                         <!-- Document metadata will be displayed here -->
                     </div>
                     <div class="document-content">
-                        <h4>Contenido:</h4>
+                        <h4>Content:</h4>
                         <pre id="viewDocumentContent"></pre>
                     </div>
                 </div>
@@ -407,7 +408,8 @@
     <!-- Global compatibility functions for HTML onclick handlers -->
     <script>
         // Global functions that will be connected to the modular components once they're loaded
-        let chatComponent, documentComponent, uiComponent, errorComponent;
+        let chatComponent, documentComponent, uiComponent, errorComponent, statsComponentInstance;
+        const initialChatMessagesHTML = document.getElementById('chatMessages')?.innerHTML || '';
         
         // Wait for the application to be ready
         window.addEventListener('chatbotReady', (event) => {
@@ -416,6 +418,7 @@
             documentComponent = app.getComponent('document');
             uiComponent = app.getComponent('ui');
             errorComponent = app.getComponent('error');
+            statsComponentInstance = app.getComponent('stats');
         });
         
         // Global functions for HTML onclick handlers
@@ -460,12 +463,40 @@
         };
         
         window.clearChatHistory = function() {
-            if (confirm('¿Está seguro de que desea borrar todo el historial de chat?')) {
-                if (window.insuranceChatbotApp) {
-                    const chatService = window.insuranceChatbotApp.getService('chat');
+            if (confirm('¿Está seguro de que desea borrar todo el History de chat?')) {
+                if (window.ragBotApp) {
+                    const chatService = window.ragBotApp.getService('chat');
+                    const statsServiceInstance = window.ragBotApp.getService('stats');
+
                     if (chatService) chatService.clearChatHistory();
+
+                    if (statsServiceInstance) {
+                        statsServiceInstance.resetStatistics();
+                        const updatedStats = statsServiceInstance.getCalculatedStats();
+                        
+                        if (window.appState && typeof window.appState.set === 'function') {
+                            window.appState.set('statistics', updatedStats, true);
+                        }
+                        
+                        if (statsComponentInstance && typeof statsComponentInstance.updateStatisticsDisplay === 'function') {
+                            statsComponentInstance.updateStatisticsDisplay(updatedStats);
+                        }
+                    }
                 }
-                if (chatComponent) chatComponent.clearChatMessages();
+
+                if (chatComponent) {
+                    chatComponent.clearChatMessages();
+                    chatComponent.updateChatHistoryDisplay([]);
+                    chatComponent.setInputValue('');
+                }
+
+                const chatMessagesEl = document.getElementById('chatMessages');
+                if (chatMessagesEl) {
+                    chatMessagesEl.innerHTML = initialChatMessagesHTML;
+                }
+
+                const charCountEl = document.getElementById('charCount');
+                if (charCountEl) charCountEl.textContent = '0';
             }
         };
         
@@ -510,3 +541,5 @@
     <script type="module" src="js/main.js"></script>
 </body>
 </html>
+
+

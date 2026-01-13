@@ -1,4 +1,4 @@
-// AnyoneAI Insurance Chatbot JavaScript
+// AnyoneAI RagBot JavaScript
 
 class InsuranceChatbot {
     constructor() {

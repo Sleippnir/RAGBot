@@ -2,7 +2,7 @@ import os
 import re
 import pandas as pd
 import fitz  # PyMuPDF
-from typing import List, Dict, Tuple, Optional
+from typing import List, Dict, Tuple, Optional, Any
 import hashlib
 from datetime import datetime
 
@@ -109,7 +109,222 @@ def detect_language(text: str) -> str:
         return 'es'
     return 'en'
 
-def chunk_document_semantically(text: str, filename: str, chunk_size: int = 2000, overlap: int = 200) -> List[Dict[str, str]]:
+ARTICLE_PATTERNS = [
+    r'(?i)(?:artículo|articulo|article)\s*(?:n°?\s*)?\d+',
+    r'(?i)(?:sección|seccion|section)\s*(?:n°?\s*)?\d+',
+    r'(?i)(?:capítulo|capitulo|chapter)\s*(?:n°?\s*)?\d+',
+    r'(?i)(?:cláusula|clausula|clause)\s*(?:n°?\s*)?\d+'
+]
+
+ARTICLE_TITLE_PATTERNS = [
+    r'(?i)(?:artículo|articulo|article)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
+    r'(?i)(?:sección|seccion|section)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
+    r'(?i)(?:capítulo|capitulo|chapter)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
+    r'(?i)(?:cláusula|clausula|clause)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
+    r'^([^.\n]{10,100})'
+]
+
+ARTICLE_NUMBER_PATTERN = re.compile(
+    r'(?i)(?:artículo|articulo|article|sección|seccion|section|capítulo|capitulo|chapter|cláusula|clausula|clause)\s*(?:n°?\s*)?(\d+)'
+)
+
+
+def _normalize_whitespace(text: str) -> str:
+    return re.sub(r'\s+', ' ', text.strip())
+
+
+def _build_single_chunk(text: str, base_name: str) -> List[Dict[str, Any]]:
+    content_hash = calculate_content_hash(text)
+    language = detect_language(text)
+    return [{
+        'file_name': base_name,
+        'article_number': '1',
+        'article_title': f"Document: {base_name}",
+        'article_content': text,
+        'chunk_type': 'single_document',
+        'language': language,
+        'content_hash': content_hash,
+        'parent_hash': content_hash,
+        'chunk_index': 0
+    }]
+
+
+def _append_chunk(chunks: List[Dict[str, Any]], chunk_data: Dict[str, Any]) -> None:
+    chunk_copy = dict(chunk_data)
+    chunk_copy['chunk_index'] = len(chunks)
+    chunks.append(chunk_copy)
+
+
+def _build_article_splits(text: str, matches: List[Any]) -> List[str]:
+    splits: List[str] = []
+    start_pos = 0
+    total_matches = len(matches)
+
+    for idx, match in enumerate(matches):
+        if match.start() > start_pos:
+            before_text = text[start_pos:match.start()].strip()
+            if before_text and len(before_text) > 50:
+                splits.append(before_text)
+
+        next_start = matches[idx + 1].start() if idx < total_matches - 1 else len(text)
+        article_content = text[match.start():next_start].strip()
+        if article_content and len(article_content) > 50:
+            splits.append(article_content)
+
+        start_pos = next_start
+
+    return splits
+
+
+def _extract_article_number(chunk_text: str, default: str) -> str:
+    match = ARTICLE_NUMBER_PATTERN.search(chunk_text)
+    return match.group(1) if match else default
+
+
+def _extract_article_title(chunk_text: str, article_num: str) -> str:
+    title = f"Article {article_num}"
+
+    for pattern in ARTICLE_TITLE_PATTERNS:
+        title_match = re.search(pattern, chunk_text)
+        if not title_match:
+            continue
+
+        candidate = title_match.group(1).strip()
+        candidate = re.sub(r'^[:\.\-\s]+', '', candidate)
+        candidate = re.sub(r'[:\.\-\s]+$', '', candidate)
+
+        if candidate and len(candidate) >= 3:
+            title = candidate
+            break
+
+    if not title or len(title) < 3:
+        return f"Article {article_num}"
+
+    return title
+
+
+def _extract_structured_chunks(
+    text: str,
+    base_name: str,
+    language: str,
+    parent_hash: str,
+    chunk_size: int,
+    overlap: int
+) -> List[Dict[str, Any]]:
+    for pattern in ARTICLE_PATTERNS:
+        matches = list(re.finditer(pattern, text))
+        if len(matches) <= 2:
+            continue
+
+        splits = _build_article_splits(text, matches)
+        if len(splits) < 3 or any(len(s.strip()) <= 50 for s in splits):
+            continue
+
+        chunks: List[Dict[str, Any]] = []
+        for idx, chunk_text in enumerate(splits):
+            chunk_text = chunk_text.strip()
+            if not chunk_text or len(chunk_text) < 20:
+                continue
+
+            article_num = _extract_article_number(chunk_text, default=str(idx + 1))
+            title = _extract_article_title(chunk_text, article_num)
+
+            if len(chunk_text) > chunk_size * 2:
+                sub_chunks = split_long_chunk(chunk_text, chunk_size, overlap)
+                for part_idx, sub_chunk in enumerate(sub_chunks):
+                    if not sub_chunk:
+                        continue
+
+                    _append_chunk(chunks, {
+                        'file_name': base_name,
+                        'article_number': f"{article_num}.{part_idx + 1}",
+                        'article_title': f"{title} (Part {part_idx + 1})",
+                        'article_content': sub_chunk,
+                        'chunk_type': 'article_part',
+                        'language': language,
+                        'content_hash': calculate_content_hash(sub_chunk),
+                        'parent_hash': parent_hash
+                    })
+            else:
+                _append_chunk(chunks, {
+                    'file_name': base_name,
+                    'article_number': article_num,
+                    'article_title': title,
+                    'article_content': chunk_text,
+                    'chunk_type': 'article',
+                    'language': language,
+                    'content_hash': calculate_content_hash(chunk_text),
+                    'parent_hash': parent_hash
+                })
+
+        if len(chunks) >= 2:
+            return chunks
+
+    return []
+
+
+def _build_semantic_chunks(
+    text: str,
+    base_name: str,
+    language: str,
+    parent_hash: str,
+    chunk_size: int,
+    overlap: int
+) -> List[Dict[str, Any]]:
+    chunks: List[Dict[str, Any]] = []
+    paragraphs = [p.strip() for p in re.split(r'\n\s*\n', text) if p.strip()]
+
+    if not paragraphs or len(paragraphs) == 1:
+        sentences = [s.strip() for s in re.split(r'[.!?]+', text) if s.strip()]
+        paragraphs = sentences
+
+    if not paragraphs:
+        paragraphs = [text]
+
+    current_chunk = ""
+    chunk_num = 1
+
+    for para in paragraphs:
+        potential_length = len(current_chunk) + len(para) + 1
+        if potential_length > chunk_size and current_chunk and len(current_chunk) > chunk_size // 2:
+            title = extract_chunk_title(current_chunk, chunk_num)
+            _append_chunk(chunks, {
+                'file_name': base_name,
+                'article_number': str(chunk_num),
+                'article_title': title,
+                'article_content': current_chunk.strip(),
+                'chunk_type': 'semantic_chunk',
+                'language': language,
+                'content_hash': calculate_content_hash(current_chunk),
+                'parent_hash': parent_hash
+            })
+
+            previous_chunk = current_chunk
+            if overlap > 0 and len(previous_chunk) > overlap:
+                current_chunk = previous_chunk[-overlap:] + " " + para
+            else:
+                current_chunk = para
+            chunk_num += 1
+        else:
+            current_chunk = f"{current_chunk} {para}" if current_chunk else para
+
+    if current_chunk.strip():
+        title = extract_chunk_title(current_chunk, chunk_num)
+        _append_chunk(chunks, {
+            'file_name': base_name,
+            'article_number': str(chunk_num),
+            'article_title': title,
+            'article_content': current_chunk.strip(),
+            'chunk_type': 'semantic_chunk',
+            'language': language,
+            'content_hash': calculate_content_hash(current_chunk),
+            'parent_hash': parent_hash
+        })
+
+    return chunks
+
+
+def chunk_document_semantically(text: str, filename: str, chunk_size: int = 2000, overlap: int = 200) -> List[Dict[str, Any]]:
     """
     Creates semantic chunks from document text with improved chunking strategy.
     
@@ -122,208 +337,38 @@ def chunk_document_semantically(text: str, filename: str, chunk_size: int = 2000
     Returns:
         A list of dictionaries, where each dictionary represents a structured chunk.
     """
-    # Clean up the text
-    text = re.sub(r'\s+', ' ', text.strip())
-    
+    text = _normalize_whitespace(text)
+
     if not text or len(text) < 20:
         return []
-    
-    # For very short texts (less than chunk_size/3), don't split at all
+
+    base_name = os.path.basename(filename)
+
     if len(text) <= chunk_size // 3:
-        chunks = []
-        content_hash = calculate_content_hash(text)
-        language = detect_language(text)
-        
-        chunks.append({
-            'file_name': os.path.basename(filename),
-            'article_number': '1',
-            'article_title': f"Document: {os.path.basename(filename)}",
-            'article_content': text,
-            'chunk_type': 'single_document',
-            'language': language,
-            'content_hash': content_hash,
-            'parent_hash': content_hash,
-            'chunk_index': 0
-        })
-        
-        return chunks
-    
-    chunks = []
-    content_hash = calculate_content_hash(text)
+        return _build_single_chunk(text, base_name)
+
     language = detect_language(text)
-    
-    # Strategy 1: Try to split on clear article boundaries if they exist
-    article_patterns = [
-        r'(?i)(?:artículo|articulo|article)\s*(?:n°?\s*)?\d+',
-        r'(?i)(?:sección|seccion|section)\s*(?:n°?\s*)?\d+',
-        r'(?i)(?:capítulo|capitulo|chapter)\s*(?:n°?\s*)?\d+',
-        r'(?i)(?:cláusula|clausula|clause)\s*(?:n°?\s*)?\d+'
-    ]
-    
-    best_splits = []
-    best_pattern = None
-    
-    for pattern in article_patterns:
-        # Use finditer to get positions while preserving the headers
-        matches = list(re.finditer(pattern, text))
-        if len(matches) > 2:  # Need at least 3 articles for good structure
-            # Split text while preserving headers
-            splits = []
-            start_pos = 0
-            
-            for match in matches:
-                # Add text before this match (if any)
-                if match.start() > start_pos:
-                    before_text = text[start_pos:match.start()].strip()
-                    if before_text and len(before_text) > 50:
-                        splits.append(before_text)
-                
-                # Find the end of this article (start of next match or end of text)
-                next_match_start = matches[matches.index(match) + 1].start() if match != matches[-1] else len(text)
-                
-                # Extract article content including the header
-                article_content = text[match.start():next_match_start].strip()
-                if article_content and len(article_content) > 50:
-                    splits.append(article_content)
-                
-                start_pos = next_match_start
-            
-            # Check if this gives us good splits
-            if len(splits) >= 3 and all(len(s.strip()) > 50 for s in splits):
-                best_splits = splits
-                best_pattern = pattern
-                break
-    
-    if best_splits and best_pattern:
-        # Found good article structure with preserved headers
-        
-        for i, chunk in enumerate(best_splits):
-            chunk = chunk.strip()
-            if not chunk or len(chunk) < 20:
-                continue
-                
-            # Extract article number from the chunk content itself
-            article_num_match = re.search(r'(?i)(?:artículo|articulo|article|sección|seccion|section|capítulo|capitulo|chapter|cláusula|clausula|clause)\s*(?:n°?\s*)?(\d+)', chunk)
-            article_num = article_num_match.group(1) if article_num_match else str(i + 1)
-            
-            # Extract title - look for the header and what follows
-            title = f"Article {article_num}"
-            
-            # Try to extract a meaningful title from the article header
-            header_patterns = [
-                r'(?i)(?:artículo|articulo|article)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
-                r'(?i)(?:sección|seccion|section)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
-                r'(?i)(?:capítulo|capitulo|chapter)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
-                r'(?i)(?:cláusula|clausula|clause)\s*(?:n°?\s*)?\d+\s*[:.]?\s*([^.\n]{5,100})',
-                r'^([^.\n]{10,100})'  # Fallback: first line
-            ]
-            
-            for pattern in header_patterns:
-                title_match = re.search(pattern, chunk)
-                if title_match:
-                    title = title_match.group(1).strip()
-                    # Clean up title but preserve meaningful content
-                    title = re.sub(r'^[:\.\-\s]+', '', title)
-                    title = re.sub(r'[:\.\-\s]+$', '', title)
-                    if title and len(title) >= 3:
-                        break
-            
-            # Ensure we have a valid title
-            if not title or len(title) < 3:
-                title = f"Article {article_num}"
-            
-            # Split large chunks further if needed
-            if len(chunk) > chunk_size * 2:
-                sub_chunks = split_long_chunk(chunk, chunk_size, overlap)
-                for j, sub_chunk in enumerate(sub_chunks):
-                    chunks.append({
-                        'file_name': os.path.basename(filename),
-                        'article_number': f"{article_num}.{j+1}",
-                        'article_title': f"{title} (Part {j+1})",
-                        'article_content': sub_chunk,
-                        'chunk_type': 'article_part',
-                        'language': language,
-                        'content_hash': calculate_content_hash(sub_chunk),
-                        'parent_hash': content_hash,
-                        'chunk_index': len(chunks)
-                    })
-            else:
-                chunks.append({
-                    'file_name': os.path.basename(filename),
-                    'article_number': article_num,
-                    'article_title': title,
-                    'article_content': chunk,
-                    'chunk_type': 'article',
-                    'language': language,
-                    'content_hash': calculate_content_hash(chunk),
-                    'parent_hash': content_hash,
-                    'chunk_index': len(chunks)
-                })
-    
-    # Strategy 2: If no clear articles, create semantic chunks by content
-    if not chunks or len(chunks) < 2:
-        chunks = []  # Reset if we didn't find good articles
-        
-        # Try to split on paragraph boundaries first
-        paragraphs = [p.strip() for p in re.split(r'\n\s*\n', text) if p.strip()]
-        
-        if not paragraphs or len(paragraphs) == 1:
-            # If no paragraph breaks, split on sentence boundaries
-            sentences = [s.strip() for s in re.split(r'[.!?]+', text) if s.strip()]
-            paragraphs = sentences
-        
-        if not paragraphs:  # If still no splits, use the whole text
-            paragraphs = [text]
-        
-        current_chunk = ""
-        chunk_num = 1
-        
-        for para in paragraphs:
-            # Check if adding this paragraph would make chunk too big
-            potential_length = len(current_chunk) + len(para) + 1
-            
-            if potential_length > chunk_size and current_chunk and len(current_chunk) > chunk_size // 2:
-                # Save current chunk
-                title = extract_chunk_title(current_chunk, chunk_num)
-                
-                chunks.append({
-                    'file_name': os.path.basename(filename),
-                    'article_number': str(chunk_num),
-                    'article_title': title,
-                    'article_content': current_chunk.strip(),
-                    'chunk_type': 'semantic_chunk',
-                    'language': language,
-                    'content_hash': calculate_content_hash(current_chunk),
-                    'parent_hash': content_hash,
-                    'chunk_index': chunk_num - 1
-                })
-                
-                # Start new chunk with overlap if configured
-                if overlap > 0 and len(current_chunk) > overlap:
-                    current_chunk = current_chunk[-overlap:] + " " + para
-                else:
-                    current_chunk = para
-                chunk_num += 1
-            else:
-                current_chunk += " " + para if current_chunk else para
-        
-        # Don't forget the last chunk
-        if current_chunk.strip():
-            title = extract_chunk_title(current_chunk, chunk_num)
-            
-            chunks.append({
-                'file_name': os.path.basename(filename),
-                'article_number': str(chunk_num),
-                'article_title': title,
-                'article_content': current_chunk.strip(),
-                'chunk_type': 'semantic_chunk',
-                'language': language,
-                'content_hash': calculate_content_hash(current_chunk),
-                'parent_hash': content_hash,
-                'chunk_index': chunk_num - 1
-            })
-    
-    return chunks
+    parent_hash = calculate_content_hash(text)
+
+    structured_chunks = _extract_structured_chunks(
+        text=text,
+        base_name=base_name,
+        language=language,
+        parent_hash=parent_hash,
+        chunk_size=chunk_size,
+        overlap=overlap
+    )
+    if structured_chunks:
+        return structured_chunks
+
+    return _build_semantic_chunks(
+        text=text,
+        base_name=base_name,
+        language=language,
+        parent_hash=parent_hash,
+        chunk_size=chunk_size,
+        overlap=overlap
+    )
 
 def split_long_chunk(text: str, max_size: int, overlap: int) -> List[str]:
     """Split a long chunk into smaller overlapping pieces."""

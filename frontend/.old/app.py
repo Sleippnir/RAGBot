@@ -9,12 +9,12 @@ import pandas as pd
 # Set the page configuration as the first Streamlit command
 favicon_path = os.path.join('frontend', 'assets', 'anioneai.png')
 st.set_page_config(
-    page_title="AnyoneAI Insurance Chatbot",
+    page_title="AnyoneAI RagBot",
     page_icon=favicon_path,
     layout="wide",
     initial_sidebar_state="expanded",
     menu_items={
-        'About': "This is an AI-powered Insurance Chatbot by AnyoneAI."
+        'About': "This is an AI-powered RagBot by AnyoneAI."
     }
 )
 

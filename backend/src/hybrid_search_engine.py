@@ -1,7 +1,6 @@
 from typing import List, Dict, Optional, Tuple
 from chroma_rag_core import ChromaRAGCore
 from brave_search_client import BraveSearchClient
-import re
 
 class HybridSearchEngine:
     """
@@ -40,22 +39,6 @@ class HybridSearchEngine:
         
         self.default_local_results = default_local_results
         self.default_web_results = default_web_results
-    
-    def should_use_web_search(self, query: str) -> bool:
-        """
-        Always allow web search to be available. The AI chatbot will decide
-        when web search results are relevant and incorporate them as needed.
-        
-        Args:
-            query: User's query
-            
-        Returns:
-            True - always allow web search as an option
-        """
-        # Always return True - let the AI decide when web search is useful
-        # This removes the rigid keyword restrictions and gives the chatbot
-        # full autonomy to use web search when it deems necessary
-        return True
     
     def search_local(self, query: str, k: int = None) -> List[Dict]:
         """
@@ -132,8 +115,8 @@ class HybridSearchEngine:
         
         combined_results = local_docs.copy()
         
-        # Determine if we should use web search
-        use_web = force_web_search or self.should_use_web_search(query)
+        # Determine if we should use web search (explicit request only)
+        use_web = force_web_search
         
         if use_web and self.brave_client:
             search_metadata["used_web_search"] = True
@@ -176,6 +159,10 @@ class HybridSearchEngine:
         if search_metadata["used_web_search"]:
             sources.append(f"Búsqueda web ({search_metadata['web_results_count']} resultados)")
         formatted_context += " + ".join(sources) + "\n\n"
+
+        reason = search_metadata.get("web_search_reason")
+        if reason:
+            formatted_context += f"Notas sobre la estrategia de búsqueda: {reason}\n\n"
         
         # Format each result
         for i, doc in enumerate(search_results, 1):

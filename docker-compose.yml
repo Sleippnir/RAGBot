@@ -6,6 +6,8 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: insurance-chatbot-backend
+    env_file:
+      - ./backend/.env
     ports:
       - "5000:5000"
     environment:

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is a comprehensive handoff document for refactoring the backend of an Insurance Chatbot application. The project has undergone partial modernization, with a clean API layer already implemented, but legacy monolithic components still need consolidation.
+This is a comprehensive handoff document for refactoring the backend of an RagBot application. The project has undergone partial modernization, with a clean API layer already implemented, but legacy monolithic components still need consolidation.
 
 ## Current Architecture State
 
@@ -42,8 +42,8 @@ backend/src/
 
 ```
 backend/src/
-├── insurance_chatbot.py           # 268 lines - Standard chatbot
-├── hybrid_insurance_chatbot.py    # 282 lines - Hybrid chatbot  
+├── rag_bot.py           # 268 lines - Standard chatbot
+├── hybrid_rag_bot.py    # 282 lines - Hybrid chatbot  
 ├── chroma_rag_core.py            # 274 lines - RAG functionality
 ├── hybrid_search_engine.py       # 242 lines - Search engine
 ├── brave_search_client.py        # 198 lines - Web search client
@@ -99,8 +99,8 @@ project_root/
 **Problem**: Three separate chatbot implementations with duplicate code
 
 **Current Files:**
-- `insurance_chatbot.py` (268 lines) - Standard RAG chatbot
-- `hybrid_insurance_chatbot.py` (282 lines) - Hybrid search chatbot
+- `rag_bot.py` (268 lines) - Standard RAG chatbot
+- `hybrid_rag_bot.py` (282 lines) - Hybrid search chatbot
 - `services/chatbot_service.py` (existing) - Service layer wrapper
 
 **Target Structure:**
@@ -110,8 +110,8 @@ services/
 └── chatbot/
     ├── __init__.py
     ├── base_chatbot.py          # Abstract base class
-    ├── standard_chatbot.py      # From insurance_chatbot.py
-    ├── hybrid_chatbot.py        # From hybrid_insurance_chatbot.py
+    ├── standard_chatbot.py      # From rag_bot.py
+    ├── hybrid_chatbot.py        # From hybrid_rag_bot.py
     └── chatbot_factory.py       # Factory pattern for chatbot creation
 ```
 
@@ -131,12 +131,12 @@ services/
            pass
    ```
 
-2. Refactor `insurance_chatbot.py` → `standard_chatbot.py`:
+2. Refactor `rag_bot.py` → `standard_chatbot.py`:
    - Inherit from `BaseChatbot`
    - Extract common utilities to base class
    - Remove duplicate initialization code
 
-3. Refactor `hybrid_insurance_chatbot.py` → `hybrid_chatbot.py`:
+3. Refactor `hybrid_rag_bot.py` → `hybrid_chatbot.py`:
    - Inherit from `BaseChatbot`
    - Share common functionality with standard chatbot
    - Consolidate search strategy logic
@@ -488,3 +488,4 @@ except Exception as e:
 - [ ] Developer-friendly architecture
 
 This refactoring will complete the transformation from a partially-modernized system to a fully clean, enterprise-ready backend architecture while maintaining all existing functionality and performance characteristics.
+

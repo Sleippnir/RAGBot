@@ -1,8 +1,8 @@
 @echo off
-REM Insurance Chatbot Setup Script for Windows
+REM RagBot Setup Script for Windows
 REM This script sets up the complete development environment
 
-echo 🏥 AnyoneAI Insurance Chatbot Setup (Windows)
+echo 🏥 AnyoneAI RagBot Setup (Windows)
 echo ============================================
 
 REM Check if Python is installed
@@ -92,5 +92,5 @@ if /i "%start_services%"=="y" (
 )
 
 echo.
-echo 🎉 Setup complete! Enjoy your AI insurance assistant!
+echo 🎉 Setup complete! Enjoy your AI RagBot!
 pause

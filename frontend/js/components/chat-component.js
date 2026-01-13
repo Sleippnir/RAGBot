@@ -77,6 +77,10 @@ export class ChatComponent {
         appState.subscribe('chatHistory', (chatHistory) => {
             this.updateChatHistoryDisplay(chatHistory);
         });
+
+        // Render existing history immediately
+        const currentHistory = appState.get('chatHistory') || [];
+        this.updateChatHistoryDisplay(currentHistory);
     }
 
     /**

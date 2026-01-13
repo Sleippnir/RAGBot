@@ -1,4 +1,4 @@
-# ChromaDB Insurance Chatbot Setup
+# ChromaDB RagBot Setup
 
 ## Overview
 Successfully created a ChromaDB vector database for insurance policy documents and integrated it with a chatbot using DeepSeek via OpenRouter API.
@@ -24,8 +24,8 @@ Successfully created a ChromaDB vector database for insurance policy documents a
   - Context formatting for RAG applications
   - Collection statistics and metadata management
 
-### 3. Insurance Chatbot
-- **File**: `insurance_chatbot.py`
+### 3. RagBot
+- **File**: `rag_bot.py`
 - **Purpose**: Main chatbot that combines ChromaDB retrieval with DeepSeek generation
 - **Features**:
   - Uses OpenRouter API with DeepSeek chat model (`deepseek/deepseek-chat-v3.1:free`)
@@ -84,7 +84,7 @@ backend/
 ├── src/
 │   ├── chroma_db_builder.py      # Database creation
 │   ├── chroma_rag_core.py        # RAG functionality
-│   ├── insurance_chatbot.py      # Main chatbot
+│   ├── rag_bot.py      # Main chatbot
 │   ├── chatbot_api.py           # Flask API
 │   ├── demo_chroma_usage.py     # Demo application
 │   ├── data_ingestion.py        # Existing PDF processing
@@ -135,7 +135,7 @@ python chroma_db_builder.py
 
 ### 2. Run Interactive Chatbot
 ```bash
-python insurance_chatbot.py
+python rag_bot.py
 ```
 
 ### 3. Start API Server
@@ -185,3 +185,4 @@ curl -X POST http://localhost:5000/search \
 5. Create web frontend
 6. Add monitoring and logging
 7. Optimize embedding model for insurance domain
+

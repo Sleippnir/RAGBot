@@ -2,7 +2,7 @@
 
 ## Context & Current State
 
-You are tasked with modularizing a monolithic frontend for an Insurance Chatbot application. The current frontend consists of:
+You are tasked with modularizing a monolithic frontend for an RagBot application. The current frontend consists of:
 
 - **1400+ line `script.js`** - Single JavaScript file containing all functionality
 - **400+ line `index.html`** - Monolithic HTML structure

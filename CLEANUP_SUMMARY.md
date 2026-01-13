@@ -37,7 +37,7 @@ proyectoFinal_InsuranceChatBot/
 │   │   ├── chroma_rag_core.py       # ChromaDB RAG functionality
 │   │   ├── data_ingestion.py        # Improved document processing
 │   │   ├── demo_chroma_usage.py     # Demo application
-│   │   └── insurance_chatbot.py     # Main chatbot implementation
+│   │   └── rag_bot.py     # Main chatbot implementation
 │   ├── chroma_db/                   # ChromaDB storage
 │   └── requirements.txt             # Cleaned dependencies
 ├── data/                            # PDF files and structured data
@@ -50,7 +50,7 @@ proyectoFinal_InsuranceChatBot/
 
 ## Core Files Functionality 🔧
 
-1. **`insurance_chatbot.py`** - Main chatbot with DeepSeek integration
+1. **`rag_bot.py`** - Main chatbot with DeepSeek integration
 2. **`chroma_rag_core.py`** - ChromaDB search and retrieval
 3. **`chroma_db_builder.py`** - Database creation and indexing
 4. **`data_ingestion.py`** - Semantic document chunking (no more regex!)

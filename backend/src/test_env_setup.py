@@ -36,11 +36,11 @@ def test_env_setup():
     
     # Test chatbot initialization
     try:
-        from insurance_chatbot import InsuranceChatbot
+        from rag_bot import RagBot
         print("🧪 Testing chatbot initialization...")
         
         # This should work without hardcoded API key
-        chatbot = InsuranceChatbot()
+        chatbot = RagBot()
         print("✅ Chatbot initialized successfully!")
         
         return True
