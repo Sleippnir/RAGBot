@@ -76,8 +76,7 @@ BRAVE_API_KEY=your_brave_api_key_here
 ## Test the Setup
 
 Visit http://localhost:8080 and try:
-- "¿Qué tipos de seguros tienes?"
-- "¿Hay cobertura para COVID-19?"
+- Interacting with the chatbot
 - Upload a PDF document
 
 ## Troubleshooting
